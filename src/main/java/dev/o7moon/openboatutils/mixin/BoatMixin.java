@@ -2,6 +2,7 @@ package dev.o7moon.openboatutils.mixin;
 
 import dev.o7moon.openboatutils.*;
 import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
+import net.minecraft.world.entity.*;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 //? >= 1.21.5 {
@@ -21,12 +22,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 //? >= 1.21.5 {
-/*import net.minecraft.world.entity.InterpolationHandler;
-*///? }
-import net.minecraft.world.entity.MoverType;
+//? }
 import net.minecraft.world.entity.player.Player;
 //? >= 1.21.11 {
 /*import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
@@ -45,9 +42,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 @Mixin(AbstractBoat.class)
-public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
+public abstract class BoatMixin implements GetStepHeight, GetNearbySetting, CompatibilityInterpolationHandlerAccessor {
 
-    //? >= 1.21.5 {
+    //? >= 1.21.5 < 26.3 {
     /*@Shadow
     @Final
     private InterpolationHandler interpolation;
@@ -68,12 +65,24 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     @Shadow private boolean inputUp;
     @Shadow private boolean inputDown;
 
-    //? >= 1.21.9 {
+    //? >= 1.21.5 {
     //? } else {
     @Shadow private float invFriction;
     //? }
 
+    //? < 26.3 {
     @Unique private int openboatutils$defaultInterpolation;
+    //? }
+
+    //? >= 26.3 {
+    /*@Unique private final InterpolationHandler openboatutils$compatibilityInterpolationHandler = LinearInterpolationHandler.create((Entity) (Object) this, 10);
+
+    @Override
+    public InterpolationHandler openboatutils$getCompatibilityInterpolationHandler() {
+        return openboatutils$compatibilityInterpolationHandler;
+    }
+    *///? }
+
 
     @Unique private int openboatutils$coyoteTimer;
     @Unique private int openboatutils$remaining_jumps;
@@ -229,7 +238,8 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         }
     }
 
-    //? >= 1.21.5 {
+    //? >= 26.3 {
+    //? } else if >= 1.21.5 {
     /*@Inject(method = "<init>", at = @At("RETURN"))
     private void hookConstructor(EntityType<?> type, Level world, Supplier<?> itemSupplier, CallbackInfo ci) {
         openboatutils$defaultInterpolation = ((PositionInterpolatorAccessor) interpolation).getLerpDuration();

@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Camera.class)
 public class CameraMixin {
-    @Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
+    //? >= 26.1 {
+    /*@Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
     private void hookFov(float partialTicks, CallbackInfoReturnable<Float> cir) {
         OBUSettingsPacket.FovMode mode = OpenBoatUtils.instance.getFovMode();
         float modifier = OpenBoatUtils.instance.getFovModifier();
@@ -31,4 +32,5 @@ public class CameraMixin {
 
         cir.setReturnValue(fov);
     }
+    *///? }
 }

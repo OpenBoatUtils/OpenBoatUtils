@@ -3,7 +3,9 @@ package dev.o7moon.openboatutils.mixin;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.o7moon.openboatutils.*;
 import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
+import net.minecraft.world.entity.*;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -18,9 +20,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.Pose;
 //? >= 1.21.11 {
 /*import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 *///? } else {
@@ -55,13 +54,15 @@ public abstract class EntityMixin {
     }
     //? }
 
-    @Shadow
-    private Level level;
-
-    @Shadow
+    //? >=26.2 {
+    /*@Shadow
     private static List<VoxelShape> collectCollidersIgnoringWorldBorder(Entity par1, Level par2, List<VoxelShape> par3, AABB par4) {
         throw new UnsupportedOperationException("Implemented via mixin");
     }
+    *///? }
+
+    @Shadow
+    private Level level;
 
     @Inject(method = "maxUpStep", at = @At("HEAD"), cancellable = true)
     public void getStepHeight(CallbackInfoReturnable<Float> cir) {
@@ -311,14 +312,14 @@ public abstract class EntityMixin {
             //? >= 26.2 {
             /*List<VoxelShape> newColliders = collectCollidersIgnoringWorldBorder(
                     boat,
-                    this.level,
+                    level,
                     colliders,
                     stretched
             );
             *///? } else {
             List<VoxelShape> newColliders = collectColliders(
                     boat,
-                    this.level,
+                    level,
                     colliders,
                     stretched
             );
@@ -339,4 +340,17 @@ public abstract class EntityMixin {
 
         return best;
     }
+
+
+    //? >= 26.3 {
+    /*@Inject(method = "getInterpolation", at = @At("HEAD"), cancellable = true)
+    private void hookGetInterpolation(CallbackInfoReturnable<InterpolationHandler> cir) {
+        if (OpenBoatUtils.instance.getInterpolationCompatibility()) {
+            if ((Object) this instanceof CompatibilityInterpolationHandlerAccessor compatibilityInterpolationHandler) {
+                cir.setReturnValue(compatibilityInterpolationHandler.openboatutils$getCompatibilityInterpolationHandler());
+                cir.cancel();
+            }
+        }
+    }
+    *///? }
 }

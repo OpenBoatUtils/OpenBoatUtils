@@ -25,7 +25,7 @@ import java.util.UUID;
 public class OpenBoatUtils extends MutableContext implements ModInitializer {
 
     public static final String NAMESPACE = "openboatutils";
-    public static final int VERSION = 22;
+    public static final int VERSION = 23;
     public static final boolean UNSTABLE = true;
 
     public static final Logger LOG = LoggerFactory.getLogger("OpenBoatUtils");
@@ -101,6 +101,10 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
     @Override
     public void switchTo() {
         OpenBoatUtils.instance.applyFrom(ISettingContext.VANILLA);
+    }
+
+    public boolean hasStoredContext(ResourceLocation identifier) {
+        return stored_contexts.containsKey(identifier);
     }
 
     public @NotNull ISettingContext getStoredContext(ResourceLocation identifier) {

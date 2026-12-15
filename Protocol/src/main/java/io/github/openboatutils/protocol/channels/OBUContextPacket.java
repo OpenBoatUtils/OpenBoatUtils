@@ -7,12 +7,7 @@ import io.github.openboatutils.protocol.PacketWriter;
 import java.io.IOException;
 import java.util.UUID;
 
-public sealed interface OBUContextPacket extends OBUPacket permits
-        OBUContextPacket.Reset,
-        OBUContextPacket.Switch,
-        OBUContextPacket.Drop,
-        OBUContextPacket.Store,
-        OBUContextPacket.Entity {
+public sealed interface OBUContextPacket extends OBUPacket permits OBUContextPacket.Drop, OBUContextPacket.Entity, OBUContextPacket.EntityCopy, OBUContextPacket.Reset, OBUContextPacket.Store, OBUContextPacket.Switch {
 
     @Override default short getPacketId() {
         throw new RuntimeException("Not Implemented");
@@ -96,6 +91,27 @@ public sealed interface OBUContextPacket extends OBUPacket permits
             OBUContextPacket.super.write(writer);
             writer.writeString(uuid.toString());
             compound.write(writer);
+        }
+    }
+
+    final class EntityCopy implements OBUContextPacket {
+        public UUID uuid;
+        public String key;
+
+        public EntityCopy() {}
+        public EntityCopy(UUID uuid, String key) {
+            this.uuid = uuid;
+            this.key = key;
+        }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 5; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUContextPacket.super.write(writer);
+            writer.writeString(uuid.toString());
+            writer.writeString(key);
         }
     }
 }

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "io.github.openboatutils"
-version = "0.0.7"
+version = "dev"
 
 repositories {
     mavenCentral()
@@ -20,6 +20,25 @@ publishing {
     publications {
         create<MavenPublication>("maven") {
             from(components["java"])
+
+            groupId = "io.github.openboatutils"
+            artifactId = "protocol"
+            version = "dev"
+        }
+    }
+
+    repositories {
+        maven {
+            name = "GitHubPackages"
+
+            url = uri(
+                "https://maven.pkg.github.com/openboatutils/openboatutils"
+            )
+
+            credentials {
+                username = System.getenv("GITHUB_ACTOR")
+                password = System.getenv("GITHUB_TOKEN")
+            }
         }
     }
 }

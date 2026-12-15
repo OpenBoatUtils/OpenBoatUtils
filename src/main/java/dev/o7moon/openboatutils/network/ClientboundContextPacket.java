@@ -16,7 +16,8 @@ public enum ClientboundContextPacket {
     SWITCH_CONTEXT,
     DROP_CONTEXT,
     STORE_CONTEXT,
-    ENTITY_CONTEXT;
+    ENTITY_CONTEXT,
+    ENTITY_COPY;
 
     public static void handlePacket(FriendlyByteBuf buf) {
         try {
@@ -94,6 +95,19 @@ public enum ClientboundContextPacket {
                 EntityContext entityContext = new EntityContext(id);
 
                 ClientboundSettingsPacket.handleContextPacketPayload(entityContext, buf, ClientboundSettingsPacket.COMPOUND, true);
+
+                OpenBoatUtils.instance.putEntityContext(id, entityContext);
+            }
+            case ENTITY_COPY -> {
+                UUID id = UUID.fromString(buf.readUtf());
+                ResourceLocation identifier = ResourceLocation.parse(buf.readUtf());
+
+                if (OpenBoatUtils.instance.hasStoredContext(identifier)) return;
+
+                ISettingContext stored = OpenBoatUtils.instance.getStoredContext(identifier);
+
+                EntityContext entityContext = new EntityContext(id);
+                entityContext.applyFrom(stored);
 
                 OpenBoatUtils.instance.putEntityContext(id, entityContext);
             }

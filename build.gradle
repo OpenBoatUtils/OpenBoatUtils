@@ -35,6 +35,13 @@ def resolvedVersion = rawVersion.replace("\${base_version}", base_version)
 
 version = resolvedVersion
 
+sourceSets {
+    main {
+        java.srcDirs += project(":Protocol").file("src/main/java")
+        resources.srcDirs += project(":Protocol").file("src/main/resources")
+    }
+}
+
 processResources {
     inputs.property "version", project.version
     inputs.property "minecraft_version", project.minecraft_version

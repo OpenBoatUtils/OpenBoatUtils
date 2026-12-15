@@ -71,7 +71,10 @@ public enum ClientboundSettingsPacket {
     SET_FOV(false),
     SET_PERSPECTIVE(false),
     SET_ALLOWED_PERSPECTIVE(false),
-    SET_VELOCITY(false);
+    SET_VELOCITY(false),
+    SET_TRANSPARENCY,
+    SET_POTENT_SULFUR_BASE_LAUNCH_SPEED,
+    SET_POTENT_SULFUR_LAUNCH_FORCE;
 
     private final boolean isContext;
 
@@ -402,6 +405,15 @@ public enum ClientboundSettingsPacket {
             }
             case SET_HONEY_COMPATIBILITY -> {
                 context.setHasHoneyCompatibility(buf.readBoolean());
+            }
+            case SET_TRANSPARENCY -> {
+                context.setTransparency(buf.readFloat());
+            }
+            case SET_POTENT_SULFUR_BASE_LAUNCH_SPEED -> {
+                context.setPotentSulfurBaseLaunchSpeed(buf.readDouble());
+            }
+            case SET_POTENT_SULFUR_LAUNCH_FORCE -> {
+                context.setPotentSulfurLaunchForce(buf.readDouble());
             }
         }
     }

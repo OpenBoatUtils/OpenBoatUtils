@@ -50,6 +50,9 @@ public interface ISettingContext {
     float getMaxSpeed();
     float getMaxSpeedResistance();
     boolean hasHoneyCompatibility();
+    float getTransparency();
+    double getPotentSulfurBaseLaunchSpeed();
+    double getPotentSulfurLaunchForce();
 
     Set<ResourceLocation> getBlocksWithSettings();
     boolean hasAnyBlocksWithSetting(OBUSettingsPacket.PerBlockSetting type);
@@ -105,6 +108,9 @@ public interface ISettingContext {
             @Override public float getMaxSpeed() { return -1; }
             @Override public float getMaxSpeedResistance() { return 0; }
             @Override public boolean hasHoneyCompatibility() { return false; }
+            @Override public float getTransparency() { return 0; };
+            @Override public double getPotentSulfurBaseLaunchSpeed() { return 0.30000001192092896; }
+            @Override public double getPotentSulfurLaunchForce() { return 0.20000000298023224; }
 
             @Override public Set<ResourceLocation> getBlocksWithSettings() { return Set.of(); }
 
