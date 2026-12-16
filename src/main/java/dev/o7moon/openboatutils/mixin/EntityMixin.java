@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
@@ -351,6 +352,17 @@ public abstract class EntityMixin {
                 cir.cancel();
             }
         }
+    }
+    *///? }
+
+    //? >= 26.4 {
+    /*// LegacyBubbleColumns: the boat on the client is pushed by LegacyBubbleColumns (from BoatMixin) instead
+    @Inject(method = "onInsideBubbleColumn", at = @At("HEAD"), cancellable = true)
+    private void legacyBubbleColumnsHook(boolean drag, CallbackInfo ci) {
+        if (!((Object) this instanceof AbstractBoat) || !this.level.isClientSide()) return;
+
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context != null && context.hasLegacyBubbleColumns()) ci.cancel();
     }
     *///? }
 }

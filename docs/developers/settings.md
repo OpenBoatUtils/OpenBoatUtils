@@ -541,3 +541,12 @@ Reverts the behavior of honey in versions `1.21.3+` to behavior in `1.21.1`. Not
 | Packet ID    | Enabled (default `false`) |
 |--------------|---------------------------|
 | 47 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Bubble Columns <Badge type="tip" text="^0.5.2" />
+Makes bubble columns push a boat the way they did in `1.21.4`: every column block the boat moves through in a tick pushes it up (down for magma columns) unless the block above it is air, so columns under `structure_void` push the boat again. Only has an effect on `26.4+`; what the game does at a column's top, including the launch after 60 ticks, is not changed.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 55 (`short`) | `boolean`                 |

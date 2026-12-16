@@ -732,4 +732,19 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting, Comp
     private void hookBubbleTime(int wobbleTicks, CallbackInfo ci) {
         ci.cancel();
     }
+
+    //? >= 26.4 {
+    /*// LegacyBubbleColumns: 1.21.4's column pushes after both applyEffectsFromBlocks calls (EntityMixin cancels 26.4's)
+    @Inject(method = "tick", at = {
+            @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;applyEffectsFromBlocks()V", shift = At.Shift.AFTER),
+            @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;applyEffectsFromBlocks(Ljava/util/List;Z)V", shift = At.Shift.AFTER)
+    })
+    private void legacyBubbleColumns(CallbackInfo ci) {
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (!boat.level().isClientSide() || !boat.canSimulateMovement()) return;
+
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context != null && context.hasLegacyBubbleColumns()) LegacyBubbleColumns.apply(boat);
+    }
+    *///? }
 }

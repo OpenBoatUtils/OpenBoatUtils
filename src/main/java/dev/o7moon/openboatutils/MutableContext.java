@@ -45,6 +45,7 @@ public abstract class MutableContext implements ISettingContext {
     private float transparency;
     private double potentSulfurBaseLaunchSpeed;
     private double potentSulfurLaunchForce;
+    private boolean hasLegacyBubbleColumns;
 
     private final Map<ResourceLocation, Float> blockSlipperiness = new HashMap<>(ISettingContext.getVanillaSlipperinessMap());
     private final Map<OBUSettingsPacket.PerBlockSetting, Map<ResourceLocation, Float>> blockSettings = new HashMap<>();
@@ -98,6 +99,7 @@ public abstract class MutableContext implements ISettingContext {
     @Override public float getTransparency() { return transparency; }
     @Override public double getPotentSulfurBaseLaunchSpeed() { return potentSulfurBaseLaunchSpeed; }
     @Override public double getPotentSulfurLaunchForce() { return potentSulfurLaunchForce; }
+    @Override public boolean hasLegacyBubbleColumns() { return hasLegacyBubbleColumns; }
 
     @Override
     public Set<ResourceLocation> getBlocksWithSettings() { return blocksWithSettings; }
@@ -139,6 +141,7 @@ public abstract class MutableContext implements ISettingContext {
     public MutableContext setTransparency(float v) { this.transparency = v; return this; }
     public MutableContext setPotentSulfurBaseLaunchSpeed(double v) { this.potentSulfurBaseLaunchSpeed = v; return this; }
     public MutableContext setPotentSulfurLaunchForce(double v) { this.potentSulfurLaunchForce = v; return this; }
+    public MutableContext setHasLegacyBubbleColumns(boolean v) { this.hasLegacyBubbleColumns = v; return this; }
 
     public MutableContext addToCollisionFilter(EntityType<?> type) {
         this.collisionFilteredEntities.add(type);
@@ -210,6 +213,7 @@ public abstract class MutableContext implements ISettingContext {
         this.transparency = other.getTransparency();
         this.potentSulfurBaseLaunchSpeed = other.getPotentSulfurBaseLaunchSpeed();
         this.potentSulfurLaunchForce = other.getPotentSulfurLaunchForce();
+        this.hasLegacyBubbleColumns = other.hasLegacyBubbleColumns();
 
         this.blocksWithSettings = new HashSet<>(other.getBlocksWithSettings());
         this.settingsInUse = new HashSet<>(Arrays.stream(OBUSettingsPacket.PerBlockSetting.values()).filter(other::hasAnyBlocksWithSetting).toList());
