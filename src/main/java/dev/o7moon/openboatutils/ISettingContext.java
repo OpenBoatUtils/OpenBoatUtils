@@ -53,6 +53,7 @@ public interface ISettingContext {
     float getTransparency();
     double getPotentSulfurBaseLaunchSpeed();
     double getPotentSulfurLaunchForce();
+    boolean hasLegacyBubbleColumns();
 
     Set<ResourceLocation> getBlocksWithSettings();
     boolean hasAnyBlocksWithSetting(OBUSettingsPacket.PerBlockSetting type);
@@ -111,6 +112,7 @@ public interface ISettingContext {
             @Override public float getTransparency() { return 0; };
             @Override public double getPotentSulfurBaseLaunchSpeed() { return 0.30000001192092896; }
             @Override public double getPotentSulfurLaunchForce() { return 0.20000000298023224; }
+            @Override public boolean hasLegacyBubbleColumns() { return false; }
 
             @Override public Set<ResourceLocation> getBlocksWithSettings() { return Set.of(); }
 

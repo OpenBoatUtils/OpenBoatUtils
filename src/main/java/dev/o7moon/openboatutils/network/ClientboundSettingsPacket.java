@@ -74,7 +74,8 @@ public enum ClientboundSettingsPacket {
     SET_VELOCITY(false),
     SET_TRANSPARENCY,
     SET_POTENT_SULFUR_BASE_LAUNCH_SPEED,
-    SET_POTENT_SULFUR_LAUNCH_FORCE;
+    SET_POTENT_SULFUR_LAUNCH_FORCE,
+    SET_LEGACY_BUBBLE_COLUMNS;
 
     private final boolean isContext;
 
@@ -414,6 +415,9 @@ public enum ClientboundSettingsPacket {
             }
             case SET_POTENT_SULFUR_LAUNCH_FORCE -> {
                 context.setPotentSulfurLaunchForce(buf.readDouble());
+            }
+            case SET_LEGACY_BUBBLE_COLUMNS -> {
+                context.setHasLegacyBubbleColumns(buf.readBoolean());
             }
         }
     }
