@@ -1,4 +1,4 @@
-package dev.o7moon.openboatutils.sync;
+package io.github.openboatutils.sync;
 
 import java.util.ArrayDeque;
 

@@ -20,8 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///? }
 //? >= 26.1 {
 /*import dev.o7moon.openboatutils.sync.BoatSyncClient;
-import dev.o7moon.openboatutils.sync.RemoteBoatTrack;
-import dev.o7moon.openboatutils.sync.SyncPredictor;
+import io.github.openboatutils.sync.SyncPredictor;
 *///? }
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -794,10 +793,9 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     @Inject(method = "tick", at = @At("HEAD"))
     private void openboatutils$syncHoldInterpolation(CallbackInfo ci) {
         AbstractBoat boat = (AbstractBoat) (Object) this;
-        RemoteBoatTrack track = BoatSyncClient.getTrack(boat);
 
         // the predicted position replaces vanilla interpolation while it is fresh
-        if (track != null && track.hasFreshState(System.nanoTime(), BoatSyncClient.getHalfRttMs())) {
+        if (BoatSyncClient.hasFreshState(boat, System.nanoTime())) {
             boat.getInterpolation().cancel();
         }
     }
@@ -811,17 +809,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
             return;
         }
 
-        RemoteBoatTrack track = BoatSyncClient.getTrack(boat);
-        if (track == null) return;
-
-        // blocks only, the boat is not moved and other entities are not collided with
-        AABB box = boat.getBoundingBox();
-        Vec3 at = boat.position();
-        SyncPredictor.State shown = track.update(System.nanoTime(), BoatSyncClient.getHalfRttMs(), (x, y, z, dx, dy, dz) -> {
-            Vec3 moved = Entity.collideBoundingBox((Entity) null, new Vec3(dx, dy, dz), box.move(x - at.x, y - at.y, z - at.z), boat.level(), java.util.List.of());
-            return new double[]{moved.x, moved.y, moved.z};
-        }, at.x, at.y, at.z, boat.getYRot());
-
+        SyncPredictor.State shown = BoatSyncClient.predict(boat);
         if (shown == null) return;
 
         boat.setPos(shown.x, shown.y, shown.z);

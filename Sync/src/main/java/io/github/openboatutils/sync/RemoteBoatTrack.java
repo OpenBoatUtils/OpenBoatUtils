@@ -1,4 +1,4 @@
-package dev.o7moon.openboatutils.sync;
+package io.github.openboatutils.sync;
 
 // Everything known about one remote boat: its clock estimator, the newest state and the correction
 // residual. Only used from the client thread.

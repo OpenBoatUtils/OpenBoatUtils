@@ -1,4 +1,4 @@
-package dev.o7moon.openboatutils.sync;
+package io.github.openboatutils.sync;
 
 // Dead reckoning for a remote boat, mirroring the per tick order of AbstractBoat:
 // floatBoat (velocity and yaw rate times friction), controlBoat (yaw rate += turn input, yaw += yaw rate,
