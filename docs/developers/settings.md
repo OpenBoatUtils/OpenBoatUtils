@@ -550,3 +550,21 @@ Makes bubble columns push a boat the way they did in `1.21.4`: every column bloc
 | Packet ID    | Enabled (default `false`) |
 |--------------|---------------------------|
 | 55 (`short`) | `boolean`                 |
+
+***
+
+### Set Slime Compatibility <Badge type="tip" text="^0.5.2" />
+Reverts the behavior of slime in versions `1.21.3+` to behavior in `1.21.1`, where a slime block slows a boat once per tick and not twice.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 56 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Slime Bounce <Badge type="tip" text="^0.5.2" />
+Makes a boat bounce off slime blocks the way it did before `26.2`: after landing it keeps `0.8` of its downward speed, even for a landing of a single tick of gravity. Only has an effect on `26.2+`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 57 (`short`) | `boolean`                 |

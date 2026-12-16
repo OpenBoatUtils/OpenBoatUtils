@@ -75,7 +75,9 @@ public enum ClientboundSettingsPacket {
     SET_TRANSPARENCY,
     SET_POTENT_SULFUR_BASE_LAUNCH_SPEED,
     SET_POTENT_SULFUR_LAUNCH_FORCE,
-    SET_LEGACY_BUBBLE_COLUMNS;
+    SET_LEGACY_BUBBLE_COLUMNS,
+    SET_SLIME_COMPATIBILITY,
+    SET_LEGACY_SLIME_BOUNCE;
 
     private final boolean isContext;
 
@@ -418,6 +420,12 @@ public enum ClientboundSettingsPacket {
             }
             case SET_LEGACY_BUBBLE_COLUMNS -> {
                 context.setHasLegacyBubbleColumns(buf.readBoolean());
+            }
+            case SET_SLIME_COMPATIBILITY -> {
+                context.setHasSlimeCompatibility(buf.readBoolean());
+            }
+            case SET_LEGACY_SLIME_BOUNCE -> {
+                context.setHasLegacySlimeBounce(buf.readBoolean());
             }
         }
     }

@@ -26,6 +26,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 *///? } else {
 import net.minecraft.world.entity.vehicle.AbstractBoat;
 //? }
+//? >= 26.2 {
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+*///? }
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -363,6 +369,29 @@ public abstract class EntityMixin {
 
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
         if (context != null && context.hasLegacyBubbleColumns()) ci.cancel();
+    }
+    *///? }
+
+    //? >= 26.2 {
+    /*@Shadow
+    public boolean verticalCollisionBelow;
+
+    // LegacySlimeBounce: before 26.2 a landing on slime gave vy = -vy * 0.8 (SlimeBlock.updateEntityMovementAfterFallOn)
+    @WrapOperation(
+            method = "restituteMovementAfterCollisions",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;with(Lnet/minecraft/core/Direction$Axis;D)Lnet/minecraft/world/phys/Vec3;", ordinal = 2)
+    )
+    private Vec3 legacySlimeBounce(Vec3 instance, Direction.Axis axis, double value, Operation<Vec3> original, @Local(argsOnly = true) BlockState state) {
+        if (!((Object) this instanceof AbstractBoat) || !this.level.isClientSide()) return original.call(instance, axis, value);
+
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+
+        if (context != null && context.hasLegacySlimeBounce()
+                && this.verticalCollisionBelow && state.is(Blocks.SLIME_BLOCK) && instance.y < 0 && !((Entity) (Object) this).isSuppressingBounce()) {
+            return original.call(instance, axis, -instance.y * 0.8);
+        }
+
+        return original.call(instance, axis, value);
     }
     *///? }
 }

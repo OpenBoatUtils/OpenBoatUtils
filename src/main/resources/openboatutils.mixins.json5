@@ -14,6 +14,7 @@
     "EntityMixin",
     "AbstractBoatRendererMixin",
     "HoneyBlockMixin",
+    "SlimeBlockMixin",
     //? > 26.1 {
     //? }
     //? >=1.21.9 <1.21.11 {
