@@ -42,7 +42,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 @Mixin(AbstractBoat.class)
-public abstract class BoatMixin implements GetStepHeight, GetNearbySetting, CompatibilityInterpolationHandlerAccessor {
+public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
     //? >= 1.21.5 < 26.3 {
     /*@Shadow
@@ -74,15 +74,16 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting, Comp
     @Unique private int openboatutils$defaultInterpolation;
     //? }
 
-    //? >= 26.3 {
-    /*@Unique private final InterpolationHandler openboatutils$compatibilityInterpolationHandler = LinearInterpolationHandler.create((Entity) (Object) this, 10);
-
-    @Override
-    public InterpolationHandler openboatutils$getCompatibilityInterpolationHandler() {
-        return openboatutils$compatibilityInterpolationHandler;
+    //? >= 26.2 {
+    /*@Inject(method = "tick", at = @At("HEAD"))
+    private void openboatutils$hookInterpolationLength(CallbackInfo ci) {
+        if (((AbstractBoat) (Object) this).getInterpolation() instanceof LinearInterpolationHandler linear) {
+            linear.setInterpolationLength(
+                    OpenBoatUtils.instance.getInterpolationCompatibility() ? 10 : LinearInterpolationHandler.DEFAULT_INTERPOLATION_STEPS
+            );
+        }
     }
     *///? }
-
 
     @Unique private int openboatutils$coyoteTimer;
     @Unique private int openboatutils$remaining_jumps;

@@ -348,19 +348,6 @@ public abstract class EntityMixin {
         return best;
     }
 
-
-    //? >= 26.3 {
-    /*@Inject(method = "getInterpolation", at = @At("HEAD"), cancellable = true)
-    private void hookGetInterpolation(CallbackInfoReturnable<InterpolationHandler> cir) {
-        if (OpenBoatUtils.instance.getInterpolationCompatibility()) {
-            if ((Object) this instanceof CompatibilityInterpolationHandlerAccessor compatibilityInterpolationHandler) {
-                cir.setReturnValue(compatibilityInterpolationHandler.openboatutils$getCompatibilityInterpolationHandler());
-                cir.cancel();
-            }
-        }
-    }
-    *///? }
-
     //? >= 26.4 {
     /*// LegacyBubbleColumns: the boat on the client is pushed by LegacyBubbleColumns (from BoatMixin) instead
     @Inject(method = "onInsideBubbleColumn", at = @At("HEAD"), cancellable = true)
