@@ -28,3 +28,4 @@ stonecutter {
     create rootProject
 }
 include 'Protocol'
+include 'Sync'

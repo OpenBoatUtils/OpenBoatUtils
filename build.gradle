@@ -19,6 +19,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
 
     implementation(project(":Protocol"))
+    implementation(project(":Sync"))
 
     if (project.loom_plugin == "fabric-loom") {
         mappings(loom.officialMojangMappings())
@@ -39,6 +40,7 @@ sourceSets {
     main {
         java.srcDirs += project(":Protocol").file("src/main/java")
         resources.srcDirs += project(":Protocol").file("src/main/resources")
+        java.srcDirs += project(":Sync").file("src/main/java")
     }
 }
 

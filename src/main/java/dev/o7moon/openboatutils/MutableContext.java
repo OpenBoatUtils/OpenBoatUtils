@@ -48,6 +48,7 @@ public abstract class MutableContext implements ISettingContext {
     private boolean hasLegacyBubbleColumns;
     private boolean hasSlimeCompatibility;
     private boolean hasLegacySlimeBounce;
+    private int boatSyncInterval;
 
     private final Map<ResourceLocation, Float> blockSlipperiness = new HashMap<>(ISettingContext.getVanillaSlipperinessMap());
     private final Map<OBUSettingsPacket.PerBlockSetting, Map<ResourceLocation, Float>> blockSettings = new HashMap<>();
@@ -104,6 +105,7 @@ public abstract class MutableContext implements ISettingContext {
     @Override public boolean hasLegacyBubbleColumns() { return hasLegacyBubbleColumns; }
     @Override public boolean hasSlimeCompatibility() { return hasSlimeCompatibility; }
     @Override public boolean hasLegacySlimeBounce() { return hasLegacySlimeBounce; }
+    @Override public int getBoatSyncInterval() { return boatSyncInterval; }
 
     @Override
     public Set<ResourceLocation> getBlocksWithSettings() { return blocksWithSettings; }
@@ -148,6 +150,7 @@ public abstract class MutableContext implements ISettingContext {
     public MutableContext setHasLegacyBubbleColumns(boolean v) { this.hasLegacyBubbleColumns = v; return this; }
     public MutableContext setHasSlimeCompatibility(boolean v) { this.hasSlimeCompatibility = v; return this; }
     public MutableContext setHasLegacySlimeBounce(boolean v) { this.hasLegacySlimeBounce = v; return this; }
+    public MutableContext setBoatSyncInterval(int v) { this.boatSyncInterval = Math.min(Math.max(v, 0), 4); return this; }
 
     public MutableContext addToCollisionFilter(EntityType<?> type) {
         this.collisionFilteredEntities.add(type);
@@ -222,6 +225,7 @@ public abstract class MutableContext implements ISettingContext {
         this.hasLegacyBubbleColumns = other.hasLegacyBubbleColumns();
         this.hasSlimeCompatibility = other.hasSlimeCompatibility();
         this.hasLegacySlimeBounce = other.hasLegacySlimeBounce();
+        this.boatSyncInterval = other.getBoatSyncInterval();
 
         this.blocksWithSettings = new HashSet<>(other.getBlocksWithSettings());
         this.settingsInUse = new HashSet<>(Arrays.stream(OBUSettingsPacket.PerBlockSetting.values()).filter(other::hasAnyBlocksWithSetting).toList());

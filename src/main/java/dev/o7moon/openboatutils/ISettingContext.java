@@ -56,6 +56,7 @@ public interface ISettingContext {
     boolean hasLegacyBubbleColumns();
     boolean hasSlimeCompatibility();
     boolean hasLegacySlimeBounce();
+    int getBoatSyncInterval();
 
     Set<ResourceLocation> getBlocksWithSettings();
     boolean hasAnyBlocksWithSetting(OBUSettingsPacket.PerBlockSetting type);
@@ -117,6 +118,7 @@ public interface ISettingContext {
             @Override public boolean hasLegacyBubbleColumns() { return false; }
             @Override public boolean hasSlimeCompatibility() { return false; }
             @Override public boolean hasLegacySlimeBounce() { return false; }
+            @Override public int getBoatSyncInterval() { return 0; }
 
             @Override public Set<ResourceLocation> getBlocksWithSettings() { return Set.of(); }
 
