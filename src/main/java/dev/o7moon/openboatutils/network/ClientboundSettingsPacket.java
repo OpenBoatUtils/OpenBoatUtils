@@ -77,7 +77,8 @@ public enum ClientboundSettingsPacket {
     SET_POTENT_SULFUR_LAUNCH_FORCE,
     SET_LEGACY_BUBBLE_COLUMNS,
     SET_SLIME_COMPATIBILITY,
-    SET_LEGACY_SLIME_BOUNCE;
+    SET_LEGACY_SLIME_BOUNCE,
+    SET_BOAT_SYNC;
 
     private final boolean isContext;
 
@@ -426,6 +427,9 @@ public enum ClientboundSettingsPacket {
             }
             case SET_LEGACY_SLIME_BOUNCE -> {
                 context.setHasLegacySlimeBounce(buf.readBoolean());
+            }
+            case SET_BOAT_SYNC -> {
+                context.setBoatSyncInterval(buf.readUnsignedByte());
             }
         }
     }
