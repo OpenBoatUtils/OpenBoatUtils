@@ -30,7 +30,8 @@ public enum Modes {
     NOCOL_ALL_ENTITIES,//21
     BA_JANKLESS,//22
     BA_BLUE_JANKLESS,//23
-    DEFAULT_BLUE_ICE
+    DEFAULT_BLUE_ICE,//24
+    LEGACY_1_21_4//25
     ;
 
     public static void setMode(Modes mode) {
@@ -182,6 +183,18 @@ public enum Modes {
                     .setWaterElevation(true);
 
             case DEFAULT_BLUE_ICE -> context.setDefaultSlipperiness(0.989f);
+
+            case LEGACY_1_21_4 -> context
+                    .setHasLegacyBubbleColumns(true)
+                    .setHasLegacySlimeBounce(true)
+                    .setHasLegacySteering(true)
+                    .setHasLegacyBedBounce(true)
+                    .setHasLegacyCurrents(true)
+                    .setHasLegacyBlockEffects(true)
+                    .setHasLegacyStepCollisions(true)
+                    .setHasLegacyFallDistance(true)
+                    .setHasLegacyBoatSpin(true)
+                    .setHasLegacyBubbleLaunch(true);
         }
     }
 }
