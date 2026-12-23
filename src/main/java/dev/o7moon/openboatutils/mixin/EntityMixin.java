@@ -373,6 +373,9 @@ public abstract class EntityMixin {
 
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
+        // CollisionResolution: the next part of the same tick's move hits the block again, which must not stop the bounce
+        if (context != null && this.verticalCollisionBelow && instance.y > 0 && state.getBlock().getBounceRestitution() > 0) return instance;
+
         if (context != null && context.hasLegacySlimeBounce()
                 && this.verticalCollisionBelow && state.is(Blocks.SLIME_BLOCK) && instance.y < 0 && !((Entity) (Object) this).isSuppressingBounce()) {
             return original.call(instance, axis, -instance.y * 0.8);
