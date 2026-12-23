@@ -74,7 +74,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     @Unique private int openboatutils$defaultInterpolation;
     //? }
 
-    //? >= 26.2 {
+    //? >= 26.3 {
     /*@Inject(method = "tick", at = @At("HEAD"))
     private void openboatutils$hookInterpolationLength(CallbackInfo ci) {
         if (((AbstractBoat) (Object) this).getInterpolation() instanceof LinearInterpolationHandler linear) {

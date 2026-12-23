@@ -37,8 +37,8 @@ version = resolvedVersion
 
 sourceSets {
     main {
-        java.srcDirs += project(":Protocol").file("src/main/java")
-        resources.srcDirs += project(":Protocol").file("src/main/resources")
+        java.srcDir project(":Protocol").file("src/main/java")
+        resources.srcDir project(":Protocol").file("src/main/resources")
     }
 }
 
