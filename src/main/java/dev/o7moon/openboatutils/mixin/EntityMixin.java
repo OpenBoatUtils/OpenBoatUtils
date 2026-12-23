@@ -90,7 +90,7 @@ public abstract class EntityMixin {
     private void hookWalltap(Entity instance, double x, double y, double z) {
     //? } else {
     /*@Redirect(
-            method = "move",
+            method = "restituteMovementAfterCollisions",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/entity/Entity;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"
