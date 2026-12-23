@@ -357,6 +357,16 @@ public abstract class EntityMixin {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
         if (context != null && context.hasLegacyBubbleColumns()) ci.cancel();
     }
+
+    // The client boat's fall distance only matters for powder snow, which carries a boat that fell more than 2.5 blocks.
+    // On 1.21.4 it stayed 0. Without fall damage BoatMixin also cancels the reset on landing, so it must not grow.
+    @Inject(method = "updateFallDistanceAndCheckFallDamage", at = @At("HEAD"), cancellable = true)
+    private void fallDistanceHook(CallbackInfo ci) {
+        if (!((Object) this instanceof AbstractBoat)) return;
+
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context != null && !context.hasFallDamage()) ci.cancel();
+    }
     *///? }
 
     //? >= 26.2 {
