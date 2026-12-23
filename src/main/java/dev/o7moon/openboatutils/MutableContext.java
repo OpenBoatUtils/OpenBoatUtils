@@ -82,9 +82,9 @@ public abstract class MutableContext implements ISettingContext {
     @Override public @Nullable Float getBlockSetting(ResourceLocation id, OBUSettingsPacket.PerBlockSetting type) {
         if (!blocksWithSettings.contains(id)) return null;
 
-        return blockSettings
-                .computeIfAbsent(type, unused -> new HashMap<>())
-                .get(id);
+        // the render, client and server threads read this at the same time, so it must not create the map
+        Map<ResourceLocation, Float> values = blockSettings.get(type);
+        return values == null ? null : values.get(id);
     }
     @Override public int getCollisionResolution() { return collisionResolution; }
     @Override public float getWalltapMultiplier() { return walltapMultiplier; }
