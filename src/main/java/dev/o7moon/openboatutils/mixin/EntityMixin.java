@@ -274,15 +274,15 @@ public abstract class EntityMixin {
     ) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
         Entity entity = (Entity) (Object) this;
+
         if (context != null && entity instanceof AbstractBoat boat && context.hasMultiStepping()) {
             Vec3 result = openboatutils$attemptStep(boat, velocity, aABB2, colliders, vec3d, 0, 100);
-            double d = aABB.minY - aABB2.minY;
 
-            double correctedY = Math.abs(result.y - vec3d.y) > 1.0E-7
-                    ? result.y - d
-                    : vec3d.y;
+            Vec3 corrected = result == vec3d
+                    ? vec3d
+                    : result.subtract(0, aABB.minY - aABB2.minY, 0);
 
-            cir.setReturnValue(new Vec3(result.x, correctedY, result.z));
+            cir.setReturnValue(corrected);
         }
     }
 
@@ -314,7 +314,10 @@ public abstract class EntityMixin {
 
         if (remaining.horizontalDistanceSqr() > 1.0E-7) {
             AABB movedBox = box.move(best.x, best.y, best.z);
-            AABB stretched = movedBox.expandTowards(remaining);
+
+            AABB stretched = movedBox
+                    .expandTowards(remaining)
+                    .expandTowards(0, boat.maxUpStep(), 0);
 
             //? >= 26.2 {
             /*List<VoxelShape> newColliders = collectCollidersIgnoringWorldBorder(
