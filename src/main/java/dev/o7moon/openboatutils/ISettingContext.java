@@ -62,7 +62,6 @@ public interface ISettingContext {
     boolean hasLegacyBlockEffects();
     boolean hasLegacyStepCollisions();
     boolean hasLegacyFallDistance();
-    boolean hasLegacyBoatSpin();
     boolean hasLegacyBubbleLaunch();
 
     Set<ResourceLocation> getBlocksWithSettings();
@@ -131,7 +130,6 @@ public interface ISettingContext {
             @Override public boolean hasLegacyBlockEffects() { return false; }
             @Override public boolean hasLegacyStepCollisions() { return false; }
             @Override public boolean hasLegacyFallDistance() { return false; }
-            @Override public boolean hasLegacyBoatSpin() { return false; }
             @Override public boolean hasLegacyBubbleLaunch() { return false; }
 
             @Override public Set<ResourceLocation> getBlocksWithSettings() { return Set.of(); }

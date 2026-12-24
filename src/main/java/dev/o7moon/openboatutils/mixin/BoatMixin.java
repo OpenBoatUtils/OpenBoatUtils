@@ -800,13 +800,5 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     private float legacyCos(double angle, Operation<Float> original) {
         return LegacyPhysics.appliesTo((AbstractBoat) (Object) this, ISettingContext::hasLegacySteering) ? LegacyPhysics.cos((float) angle) : original.call(angle);
     }
-
-    // LegacyBoatSpin: 1.21.4 kept the spin of a boat the player left
-    @WrapWithCondition(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;deltaRotation:F", opcode = Opcodes.PUTFIELD))
-    private boolean legacySpin(AbstractBoat boat, float value) {
-        @Nullable ISettingContext context = OpenBoatUtils.instance.getEntityContext(boat.getUUID());
-        if (context == null) context = OpenBoatUtils.instance.getActiveContext();
-        return !boat.level().isClientSide() || context == null || !context.hasLegacyBoatSpin();
-    }
     *///? }
 }
