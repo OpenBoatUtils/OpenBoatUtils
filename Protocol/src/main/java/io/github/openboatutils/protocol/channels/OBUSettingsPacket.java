@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.util.List;
 
 public sealed interface OBUSettingsPacket extends OBUPacket
-        permits OBUSettingsPacket.AccelStacking, OBUSettingsPacket.AirControl, OBUSettingsPacket.AirStepping, OBUSettingsPacket.AllowedPerspective, OBUSettingsPacket.BCollisionMode, OBUSettingsPacket.BackwardAccel, OBUSettingsPacket.BlockSlipperiness, OBUSettingsPacket.BrakeSlipperiness, OBUSettingsPacket.ClearSlipperines, OBUSettingsPacket.CollisionFilterAddEntityType, OBUSettingsPacket.CollisionFilterClear, OBUSettingsPacket.CollisionResolution, OBUSettingsPacket.Compound, OBUSettingsPacket.CoyoteTime, OBUSettingsPacket.DefaultSlipperiness, OBUSettingsPacket.ExclusiveMode, OBUSettingsPacket.ExclusiveModeSeries, OBUSettingsPacket.FallDamage, OBUSettingsPacket.FixDoubleWaterElevation, OBUSettingsPacket.ForwardAccel, OBUSettingsPacket.Fov, OBUSettingsPacket.Gravity, OBUSettingsPacket.HoneyCompatibility, OBUSettingsPacket.Impulse, OBUSettingsPacket.ImpulseRelative, OBUSettingsPacket.InterpolationCompatibility, OBUSettingsPacket.JumpForce, OBUSettingsPacket.Jumps, OBUSettingsPacket.LateralSlipperiness, OBUSettingsPacket.LegacyBubbleColumns, OBUSettingsPacket.LegacySlimeBounce, OBUSettingsPacket.MaxSpeed, OBUSettingsPacket.MaxSpeedResistance, OBUSettingsPacket.Mode, OBUSettingsPacket.ModeSeries, OBUSettingsPacket.MultiStepping, OBUSettingsPacket.PerBlock, OBUSettingsPacket.Perspective, OBUSettingsPacket.PotentSulfurBaseLaunchSpeed, OBUSettingsPacket.PotentSulfurLaunchForce, OBUSettingsPacket.RemoveBlockSlipperiness, OBUSettingsPacket.ResendVersion, OBUSettingsPacket.Reset, OBUSettingsPacket.ResetOnWorldLoad, OBUSettingsPacket.Scale, OBUSettingsPacket.SetVelocity, OBUSettingsPacket.SlimeCompatibility, OBUSettingsPacket.StepSize, OBUSettingsPacket.StepUpSlipperiness, OBUSettingsPacket.SurfaceWaterControl, OBUSettingsPacket.SwimForce, OBUSettingsPacket.Transparency, OBUSettingsPacket.TurnAccel, OBUSettingsPacket.UnderwaterControl, OBUSettingsPacket.WalltapMultiplier, OBUSettingsPacket.WaterElevation, OBUSettingsPacket.WaterJumping, OBUSettingsPacket.YawAccel {
+        permits OBUSettingsPacket.AccelStacking, OBUSettingsPacket.AirControl, OBUSettingsPacket.AirStepping, OBUSettingsPacket.AllowedPerspective, OBUSettingsPacket.BCollisionMode, OBUSettingsPacket.BackwardAccel, OBUSettingsPacket.BlockSlipperiness, OBUSettingsPacket.BrakeSlipperiness, OBUSettingsPacket.ClearSlipperines, OBUSettingsPacket.CollisionFilterAddEntityType, OBUSettingsPacket.CollisionFilterClear, OBUSettingsPacket.CollisionResolution, OBUSettingsPacket.Compound, OBUSettingsPacket.CoyoteTime, OBUSettingsPacket.DefaultSlipperiness, OBUSettingsPacket.ExclusiveMode, OBUSettingsPacket.ExclusiveModeSeries, OBUSettingsPacket.FallDamage, OBUSettingsPacket.FixDoubleWaterElevation, OBUSettingsPacket.ForwardAccel, OBUSettingsPacket.Fov, OBUSettingsPacket.Gravity, OBUSettingsPacket.HoneyCompatibility, OBUSettingsPacket.Impulse, OBUSettingsPacket.ImpulseRelative, OBUSettingsPacket.InterpolationCompatibility, OBUSettingsPacket.JumpForce, OBUSettingsPacket.Jumps, OBUSettingsPacket.LateralSlipperiness, OBUSettingsPacket.LegacyBedBounce, OBUSettingsPacket.LegacyBlockEffects, OBUSettingsPacket.LegacyBoatSpin, OBUSettingsPacket.LegacyBubbleColumns, OBUSettingsPacket.LegacyBubbleLaunch, OBUSettingsPacket.LegacyCurrents, OBUSettingsPacket.LegacyFallDistance, OBUSettingsPacket.LegacySlimeBounce, OBUSettingsPacket.LegacySteering, OBUSettingsPacket.LegacyStepCollisions, OBUSettingsPacket.MaxSpeed, OBUSettingsPacket.MaxSpeedResistance, OBUSettingsPacket.Mode, OBUSettingsPacket.ModeSeries, OBUSettingsPacket.MultiStepping, OBUSettingsPacket.PerBlock, OBUSettingsPacket.Perspective, OBUSettingsPacket.PotentSulfurBaseLaunchSpeed, OBUSettingsPacket.PotentSulfurLaunchForce, OBUSettingsPacket.RemoveBlockSlipperiness, OBUSettingsPacket.ResendVersion, OBUSettingsPacket.Reset, OBUSettingsPacket.ResetOnWorldLoad, OBUSettingsPacket.Scale, OBUSettingsPacket.SetVelocity, OBUSettingsPacket.SlimeCompatibility, OBUSettingsPacket.StepSize, OBUSettingsPacket.StepUpSlipperiness, OBUSettingsPacket.SurfaceWaterControl, OBUSettingsPacket.SwimForce, OBUSettingsPacket.Transparency, OBUSettingsPacket.TurnAccel, OBUSettingsPacket.UnderwaterControl, OBUSettingsPacket.WalltapMultiplier, OBUSettingsPacket.WaterElevation, OBUSettingsPacket.WaterJumping, OBUSettingsPacket.YawAccel {
 
     @Override default short getPacketId() {
         throw new RuntimeException("Not Implemented");
@@ -954,6 +954,134 @@ public sealed interface OBUSettingsPacket extends OBUPacket
 
         public short getVersion() { return 23; }
         public short getPacketId() { return 57; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacySteering implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacySteering() {}
+        public LegacySteering(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 58; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacyBedBounce implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacyBedBounce() {}
+        public LegacyBedBounce(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 59; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacyCurrents implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacyCurrents() {}
+        public LegacyCurrents(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 60; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacyBlockEffects implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacyBlockEffects() {}
+        public LegacyBlockEffects(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 61; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacyStepCollisions implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacyStepCollisions() {}
+        public LegacyStepCollisions(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 62; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacyFallDistance implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacyFallDistance() {}
+        public LegacyFallDistance(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 63; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacyBoatSpin implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacyBoatSpin() {}
+        public LegacyBoatSpin(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 64; }
+
+        @Override
+        public void write(PacketWriter writer) throws IOException {
+            OBUSettingsPacket.super.write(writer);
+            writer.writeBoolean(enabled);
+        }
+    }
+
+    final class LegacyBubbleLaunch implements OBUSettingsPacket {
+        public boolean enabled;
+
+        public LegacyBubbleLaunch() {}
+        public LegacyBubbleLaunch(boolean enabled) { this.enabled = enabled; }
+
+        public short getVersion() { return 23; }
+        public short getPacketId() { return 65; }
 
         @Override
         public void write(PacketWriter writer) throws IOException {

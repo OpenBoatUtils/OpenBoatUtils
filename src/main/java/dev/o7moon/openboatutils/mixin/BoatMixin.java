@@ -15,6 +15,11 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+//? >= 26.4 {
+/*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+*///? }
 //? >= 1.21.5 {
 /*import java.util.function.Supplier;
 *///? }
@@ -735,7 +740,8 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     }
 
     //? >= 26.4 {
-    /*// LegacyBubbleColumns: 1.21.4's column pushes after both applyEffectsFromBlocks calls (EntityMixin cancels 26.4's)
+    /*// LegacyBubbleColumns: 1.21.4's column pushes after both applyEffectsFromBlocks calls (EntityMixin cancels 26.4's).
+    // With LegacyBlockEffects on, its walk over the blocks does them
     @Inject(method = "tick", at = {
             @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;applyEffectsFromBlocks()V", shift = At.Shift.AFTER),
             @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;applyEffectsFromBlocks(Ljava/util/List;Z)V", shift = At.Shift.AFTER)
@@ -745,7 +751,62 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         if (!boat.level().isClientSide() || !boat.canSimulateMovement()) return;
 
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
-        if (context != null && context.hasLegacyBubbleColumns()) LegacyBubbleColumns.apply(boat);
+        if (context != null && context.hasLegacyBubbleColumns() && !context.hasLegacyBlockEffects()) LegacyBubbleColumns.apply(boat);
+    }
+
+    @Shadow private double lastYd;
+
+    // LegacyFallDistance: EntityMixin stops them from growing
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void legacyFallDistance(CallbackInfo ci) {
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (!LegacyPhysics.appliesTo(boat, ISettingContext::hasLegacyFallDistance)) return;
+
+        this.lastYd = 0.0;
+        boat.resetFallDistance();
+    }
+
+    // LegacyBubbleLaunch: ticks until the launch is over, 2.7 blocks up in the second one, then no speed
+    @Unique private int openboatutils$launchTicks;
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void legacyLaunchTick(CallbackInfo ci) {
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (!LegacyPhysics.appliesTo(boat, ISettingContext::hasLegacyBubbleLaunch)) openboatutils$launchTicks = 0;
+        if (openboatutils$launchTicks == 0) return;
+
+        openboatutils$launchTicks--;
+        if (openboatutils$launchTicks == 1) boat.setDeltaMovement(0.0, 2.7, 0.0);
+        if (openboatutils$launchTicks == 0) boat.setDeltaMovement(Vec3.ZERO);
+    }
+
+    // After 60 ticks on a column 1.21.4's server launched the boat with two velocity packets, 26.4 has the client set y to 0.6
+    @Inject(method = "handleBubbleColumnEffect", at = @At("HEAD"), cancellable = true)
+    private void legacyBubbleLaunch(boolean drag, CallbackInfo ci) {
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (drag || !LegacyPhysics.appliesTo(boat, ISettingContext::hasLegacyBubbleLaunch)) return;
+
+        if (!LegacyBubbleColumns.isUnderCap(boat)) openboatutils$launchTicks = 3;
+        ci.cancel();
+    }
+
+    // LegacySteering
+    @WrapOperation(method = "controlBoat", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"))
+    private float legacySin(double angle, Operation<Float> original) {
+        return LegacyPhysics.appliesTo((AbstractBoat) (Object) this, ISettingContext::hasLegacySteering) ? LegacyPhysics.sin((float) angle) : original.call(angle);
+    }
+
+    @WrapOperation(method = "controlBoat", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;cos(D)F"))
+    private float legacyCos(double angle, Operation<Float> original) {
+        return LegacyPhysics.appliesTo((AbstractBoat) (Object) this, ISettingContext::hasLegacySteering) ? LegacyPhysics.cos((float) angle) : original.call(angle);
+    }
+
+    // LegacyBoatSpin: 1.21.4 kept the spin of a boat the player left
+    @WrapWithCondition(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;deltaRotation:F", opcode = Opcodes.PUTFIELD))
+    private boolean legacySpin(AbstractBoat boat, float value) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getEntityContext(boat.getUUID());
+        if (context == null) context = OpenBoatUtils.instance.getActiveContext();
+        return !boat.level().isClientSide() || context == null || !context.hasLegacyBoatSpin();
     }
     *///? }
 }
