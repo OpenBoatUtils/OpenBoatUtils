@@ -13,7 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 
 // LegacyBubbleColumns: one pass of 1.21.4's Entity.checkInsideBlocks (oldPosition to position), bubble columns only.
-// Every column block the move visits pushes the boat unless the block above is air. 26.4 visits other blocks and
+// Every column block the move visits pushes the boat unless the block above is air. 1.21.5 visits other blocks and
 // treats any block without collision or fluid above (structure_void) as the top, so it is ported here.
 public final class LegacyBubbleColumns {
     public static void apply(Entity boat) {
@@ -29,7 +29,7 @@ public final class LegacyBubbleColumns {
         return true;
     }
 
-    // 1.21.4 only launched boats off columns under air, 26.4 also off those under a block like structure_void
+    // 1.21.4 only launched boats off columns under air, newer versions also off those under a block like structure_void
     public static boolean isUnderCap(Entity boat) {
         boolean capped = false;
         for (BlockPos pos : BlockPos.betweenClosed(boat.getBoundingBox())) {
