@@ -155,6 +155,13 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
         return activeContext;
     }
 
+    /** The context of one specific boat, no matter who rides it. */
+    public @Nullable ISettingContext getBoatContext(UUID uuid) {
+        @Nullable ISettingContext entityContext = getEntityContext(uuid);
+
+        return entityContext != null ? entityContext : activeContext;
+    }
+
     // Non Context
     public void setInterpolationCompatibility(boolean interpolationCompatibility) {
         this.interpolationCompatibility = interpolationCompatibility;
