@@ -27,10 +27,24 @@ import net.minecraft.core.registries.BuiltInRegistries;
 *///? } else {
 import net.minecraft.world.entity.vehicle.AbstractBoat;
 //? }
-//? >= 26.2 {
+//? >= 26.3 {
+/*import org.spongepowered.asm.mixin.injection.ModifyArg;
+*///? }
+//? >= 26.1 < 26.4 {
+/*import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.material.Fluid;
+*///? }
+//? >= 26.4 {
+/*import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.material.Fluids;
+*///? }
+//? >= 1.21.5 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.core.Direction;
+*///? }
+//? >= 26.2 {
+/*import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 *///? }
 import net.minecraft.world.level.Level;
@@ -91,7 +105,7 @@ public abstract class EntityMixin {
     private void hookWalltap(Entity instance, double x, double y, double z) {
     //? } else {
     /*@Redirect(
-            method = "move",
+            method = "restituteMovementAfterCollisions",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/entity/Entity;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"
@@ -352,14 +366,90 @@ public abstract class EntityMixin {
         return best;
     }
 
-    //? >= 26.4 {
-    /*// LegacyBubbleColumns: the boat on the client is pushed by LegacyBubbleColumns (from BoatMixin) instead
+    //? >= 1.21.5 {
+    /*// LegacyBubbleColumns: the boat on the client is pushed by LegacyBubbleColumns (from legacyInsideBlocks) instead
     @Inject(method = "onInsideBubbleColumn", at = @At("HEAD"), cancellable = true)
     private void legacyBubbleColumnsHook(boolean drag, CallbackInfo ci) {
-        if (!((Object) this instanceof AbstractBoat) || !this.level.isClientSide()) return;
-
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
-        if (context != null && context.hasLegacyBubbleColumns()) ci.cancel();
+        if (context == null || !context.hasLegacyBubbleColumns()) return;
+        if (!((Object) this instanceof AbstractBoat boat) || !this.level.isClientSide() || !boat.canSimulateMovement()) return;
+
+        ci.cancel();
+    }
+
+    // LegacyBlockEffects and LegacyBubbleColumns
+    @WrapOperation(
+            //? >= 26.4 {
+            /^method = "applyEffectsFromBlocks(Ljava/util/List;Z)V",
+            ^///? } else {
+            method = "applyEffectsFromBlocks(Ljava/util/List;)V",
+            //? }
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;checkInsideBlocks(Ljava/util/List;Lnet/minecraft/world/entity/InsideBlockEffectApplier$StepBasedCollector;)V")
+    )
+    private void legacyInsideBlocks(Entity instance, List<?> movements, InsideBlockEffectApplier.StepBasedCollector collector, Operation<Void> original) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !(instance instanceof AbstractBoat) || !this.level.isClientSide() || !instance.canSimulateMovement()) {
+            original.call(instance, movements, collector);
+            return;
+        }
+
+        if (context.hasLegacyBlockEffects()) {
+            LegacyPhysics.checkInsideBlocks(instance, collector, context.hasLegacyBubbleColumns());
+            return;
+        }
+
+        original.call(instance, movements, collector);
+        if (context.hasLegacyBubbleColumns()) LegacyBubbleColumns.apply(instance);
+    }
+    *///? }
+
+    // LegacyCurrents: water and lava push one after the other
+    //? >= 26.4 {
+    /*@WrapOperation(method = "updateFluidInteraction", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/EntityFluidInteraction;applyCurrentsTo(Lnet/minecraft/world/entity/Entity;)V"))
+    private void legacyFluidPush(EntityFluidInteraction instance, Entity entity, Operation<Void> original) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyCurrents() || !(entity instanceof AbstractBoat) || !this.level.isClientSide() || !entity.canSimulateMovement()) {
+            original.call(instance, entity);
+            return;
+        }
+
+        LegacyPhysics.pushByFluid(entity, FluidTags.WATER, Fluids.WATER.getFlowScale(this.level));
+        LegacyPhysics.pushByFluid(entity, FluidTags.LAVA, Fluids.LAVA.getFlowScale(this.level));
+    }
+    *///? } else if >= 26.1 {
+    /*@WrapOperation(method = "updateFluidInteraction", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/EntityFluidInteraction;applyCurrentTo(Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/entity/Entity;D)V"))
+    private void legacyFluidPush(EntityFluidInteraction instance, TagKey<Fluid> fluid, Entity entity, double scale, Operation<Void> original) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyCurrents() || !(entity instanceof AbstractBoat) || !this.level.isClientSide() || !entity.canSimulateMovement()) {
+            original.call(instance, fluid, entity, scale);
+            return;
+        }
+
+        LegacyPhysics.pushByFluid(entity, fluid, scale);
+    }
+    *///? }
+
+    //? >= 26.3 {
+    /*// LegacyStepCollisions: 1.21.4 looked for entities to collide with only along the movement, not up to the step height
+    @ModifyArg(method = "collide", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/AABB;expandTowards(DDD)Lnet/minecraft/world/phys/AABB;", ordinal = 0), index = 1)
+    private double legacyEntityCollisions(double stepHeight) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyStepCollisions()) return stepHeight;
+        if (!((Object) this instanceof AbstractBoat boat) || !this.level.isClientSide() || !boat.canSimulateMovement()) return stepHeight;
+
+        return 0.0;
+    }
+    *///? }
+
+    //? >= 26.4 {
+    /*// The client boat's fall distance only matters for powder snow, which carries a boat that fell more than 2.5 blocks.
+    // On 1.21.4 it stayed 0. Without fall damage BoatMixin also cancels the reset on landing, so it must not grow.
+    @Inject(method = "updateFallDistanceAndCheckFallDamage", at = @At("HEAD"), cancellable = true)
+    private void fallDistanceHook(CallbackInfo ci) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !((Object) this instanceof AbstractBoat)) return;
+
+        if (!context.hasFallDamage() || context.hasLegacyFallDistance() && this.level.isClientSide()) ci.cancel();
     }
     *///? }
 
@@ -367,20 +457,24 @@ public abstract class EntityMixin {
     /*@Shadow
     public boolean verticalCollisionBelow;
 
-    // LegacySlimeBounce: before 26.2 a landing on slime gave vy = -vy * 0.8 (SlimeBlock.updateEntityMovementAfterFallOn)
+    // LegacySlimeBounce and LegacyBedBounce: before 26.2 a landing gave vy = -vy * 0.8 on slime and -vy * 0.66 * 0.8 on beds,
+    // and a boat that moved up kept its speed (updateEntityMovementAfterFallOn in SlimeBlock and BedBlock)
     @WrapOperation(
             method = "restituteMovementAfterCollisions",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;with(Lnet/minecraft/core/Direction$Axis;D)Lnet/minecraft/world/phys/Vec3;", ordinal = 2)
     )
-    private Vec3 legacySlimeBounce(Vec3 instance, Direction.Axis axis, double value, Operation<Vec3> original, @Local(argsOnly = true) BlockState state) {
+    private Vec3 legacyBounce(Vec3 instance, Direction.Axis axis, double value, Operation<Vec3> original, @Local(argsOnly = true) BlockState state) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null) return original.call(instance, axis, value);
         if (!((Object) this instanceof AbstractBoat) || !this.level.isClientSide()) return original.call(instance, axis, value);
 
-        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        // CollisionResolution: the next part of the same tick's move hits the block again, which must not stop the bounce
+        if (this.verticalCollisionBelow && instance.y > 0 && state.getBlock().getBounceRestitution() > 0) return instance;
 
-        if (context != null && context.hasLegacySlimeBounce()
-                && this.verticalCollisionBelow && state.is(Blocks.SLIME_BLOCK) && instance.y < 0 && !((Entity) (Object) this).isSuppressingBounce()) {
-            return original.call(instance, axis, -instance.y * 0.8);
-        }
+        double bounce = ((Entity) (Object) this).isSuppressingBounce() ? 0.0
+                : context.hasLegacySlimeBounce() && state.is(Blocks.SLIME_BLOCK) ? 1.0
+                : context.hasLegacyBedBounce() && state.getBlock() instanceof BedBlock ? 0.66F : 0.0;
+        if (bounce > 0) return instance.y < 0 ? original.call(instance, axis, -instance.y * bounce * 0.8) : instance;
 
         return original.call(instance, axis, value);
     }

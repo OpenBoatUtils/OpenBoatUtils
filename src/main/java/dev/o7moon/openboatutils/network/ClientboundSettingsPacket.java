@@ -78,7 +78,14 @@ public enum ClientboundSettingsPacket {
     SET_POTENT_SULFUR_LAUNCH_FORCE,
     SET_LEGACY_BUBBLE_COLUMNS,
     SET_SLIME_COMPATIBILITY,
-    SET_LEGACY_SLIME_BOUNCE;
+    SET_LEGACY_SLIME_BOUNCE,
+    SET_LEGACY_STEERING,
+    SET_LEGACY_BED_BOUNCE,
+    SET_LEGACY_CURRENTS,
+    SET_LEGACY_BLOCK_EFFECTS,
+    SET_LEGACY_STEP_COLLISIONS,
+    SET_LEGACY_FALL_DISTANCE,
+    SET_LEGACY_BUBBLE_LAUNCH;
 
     private final boolean isContext;
 
@@ -428,6 +435,27 @@ public enum ClientboundSettingsPacket {
             }
             case SET_LEGACY_SLIME_BOUNCE -> {
                 context.setHasLegacySlimeBounce(buf.readBoolean());
+            }
+            case SET_LEGACY_STEERING -> {
+                context.setHasLegacySteering(buf.readBoolean());
+            }
+            case SET_LEGACY_BED_BOUNCE -> {
+                context.setHasLegacyBedBounce(buf.readBoolean());
+            }
+            case SET_LEGACY_CURRENTS -> {
+                context.setHasLegacyCurrents(buf.readBoolean());
+            }
+            case SET_LEGACY_BLOCK_EFFECTS -> {
+                context.setHasLegacyBlockEffects(buf.readBoolean());
+            }
+            case SET_LEGACY_STEP_COLLISIONS -> {
+                context.setHasLegacyStepCollisions(buf.readBoolean());
+            }
+            case SET_LEGACY_FALL_DISTANCE -> {
+                context.setHasLegacyFallDistance(buf.readBoolean());
+            }
+            case SET_LEGACY_BUBBLE_LAUNCH -> {
+                context.setHasLegacyBubbleLaunch(buf.readBoolean());
             }
         }
     }

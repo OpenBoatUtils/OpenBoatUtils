@@ -120,6 +120,19 @@ Sets per-block acceleration for specific glazed terracotta blocks.
 | Setting | Value |
 |---------|-------|
 | Default Slipperiness | 0.989 |
+## `LEGACY_1_21_4` `25`
+Makes a boat on every other version move the way it did in `1.21.4`, for tracks built on it. The [settings](/developers/settings) say on which versions each of them has an effect. Can be stacked with the other modes.
+| Setting | Value |
+|---------|-------|
+| Legacy Bubble Columns | true |
+| Legacy Slime Bounce | true |
+| Legacy Steering | true |
+| Legacy Bed Bounce | true |
+| Legacy Currents | true |
+| Legacy Block Effects | true |
+| Legacy Step Collisions | true |
+| Legacy Fall Distance | true |
+| Legacy Bubble Launch | true |
 
 ---
 

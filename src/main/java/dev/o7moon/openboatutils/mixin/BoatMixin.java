@@ -17,6 +17,10 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+//? >= 1.21.11 {
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+*///? }
 //? >= 1.21.5 {
 /*import java.util.function.Supplier;
 *///? }
@@ -397,6 +401,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         if (context == null) return;
 
         if (!context.hasFallDamage()) ci.cancel();
+        if (context.hasLegacyFallDistance() && ((AbstractBoat) (Object) this).level().isClientSide()) ci.cancel();
     }
 
 
@@ -736,18 +741,71 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         ci.cancel();
     }
 
-    //? >= 26.4 {
-    /*// LegacyBubbleColumns: 1.21.4's column pushes after both applyEffectsFromBlocks calls (EntityMixin cancels 26.4's)
-    @Inject(method = "tick", at = {
-            @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;applyEffectsFromBlocks()V", shift = At.Shift.AFTER),
-            @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;applyEffectsFromBlocks(Ljava/util/List;Z)V", shift = At.Shift.AFTER)
-    })
-    private void legacyBubbleColumns(CallbackInfo ci) {
-        AbstractBoat boat = (AbstractBoat) (Object) this;
-        if (!boat.level().isClientSide() || !boat.canSimulateMovement()) return;
+    @Shadow private double lastYd;
 
+    // LegacyFallDistance: fallHook (from 26.4 on, EntityMixin) stops them from growing
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void legacyFallDistance(CallbackInfo ci) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
-        if (context != null && context.hasLegacyBubbleColumns()) LegacyBubbleColumns.apply(boat);
+        if (context == null || !context.hasLegacyFallDistance()) return;
+
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (!boat.level().isClientSide()) return;
+
+        this.lastYd = 0.0;
+        boat.resetFallDistance();
+    }
+
+    //? >= 1.21.11 {
+    /*// LegacySteering
+    @WrapOperation(method = "controlBoat", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"))
+    private float legacySin(double angle, Operation<Float> original) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacySteering()) return original.call(angle);
+
+        return LegacyPhysics.sin((float) angle);
+    }
+
+    @WrapOperation(method = "controlBoat", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;cos(D)F"))
+    private float legacyCos(double angle, Operation<Float> original) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacySteering()) return original.call(angle);
+
+        return LegacyPhysics.cos((float) angle);
+    }
+    *///? }
+
+    //? >= 26.3 {
+    /*// LegacyBubbleLaunch: ticks until the launch is over, 2.7 blocks up in the second one, then no speed
+    @Unique private int openboatutils$launchTicks;
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void legacyLaunchTick(CallbackInfo ci) {
+        if (openboatutils$launchTicks == 0) return;
+
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyBubbleLaunch() || !boat.canSimulateMovement()) {
+            openboatutils$launchTicks = 0;
+            return;
+        }
+
+        openboatutils$launchTicks--;
+        if (openboatutils$launchTicks == 1) boat.setDeltaMovement(0.0, 2.7, 0.0);
+        if (openboatutils$launchTicks == 0) boat.setDeltaMovement(Vec3.ZERO);
+    }
+
+    // After 60 ticks on a column 1.21.4's server launched the boat with two velocity packets, 26.3 has the client set y to 0.6
+    @Inject(method = "handleBubbleColumnEffect", at = @At("HEAD"), cancellable = true)
+    private void legacyBubbleLaunch(boolean drag, CallbackInfo ci) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyBubbleLaunch()) return;
+
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (drag || !boat.level().isClientSide() || !boat.canSimulateMovement()) return;
+
+        if (!LegacyBubbleColumns.isUnderCap(boat)) openboatutils$launchTicks = 3;
+        ci.cancel();
     }
     *///? }
 }

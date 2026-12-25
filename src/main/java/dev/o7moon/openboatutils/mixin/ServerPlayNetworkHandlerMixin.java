@@ -1,5 +1,8 @@
 package dev.o7moon.openboatutils.mixin;
 
+//? >=1.21.6 {
+/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+*///?}
 import dev.o7moon.openboatutils.OpenBoatUtils;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,6 +29,14 @@ public class ServerPlayNetworkHandlerMixin {
     /*@ModifyConstant(method = "handleMoveVehicle", constant = @Constant(doubleValue = 0.0625))
     private double preventMovedWrongly(double constant) {
         return OpenBoatUtils.instance.getActiveContext() != null ? Double.MAX_VALUE : constant;
+    }
+    *///?}
+
+    // The other check that sends the boat back: when it is in something it was not in before
+    //? >=1.21.6 {
+    /*@ModifyExpressionValue(method = "handleMoveVehicle", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;isEntityCollidingWithAnythingNew(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;DDD)Z"))
+    private boolean preventCollidingWithNew(boolean original) {
+        return original && OpenBoatUtils.instance.getActiveContext() == null;
     }
     *///?}
 }

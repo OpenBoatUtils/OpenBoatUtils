@@ -544,8 +544,19 @@ Reverts the behavior of honey in versions `1.21.3+` to behavior in `1.21.1`. Not
 
 ***
 
+### Set Transparency <Badge type="tip" text="^0.5.2" />
+Sets how see-through the boat is, from `0` (opaque) to `1` (invisible). Players riding the boat, and the items held by villagers riding it, get the same transparency.
+
+Set it on an [Entity Context](/developers/context#entity-context) to only change one specific boat.
+
+| Packet ID    | Transparency (default `0f`) |
+|--------------|-----------------------------|
+| 52 (`short`) | `float`                     |
+
+***
+
 ### Set Legacy Bubble Columns <Badge type="tip" text="^0.5.2" />
-Makes bubble columns push a boat the way they did in `1.21.4`: every column block the boat moves through in a tick pushes it up (down for magma columns) unless the block above it is air, so columns under `structure_void` push the boat again. Only has an effect on `26.4+`; what the game does at a column's top, including the launch after 60 ticks, is not changed.
+Makes bubble columns push a boat the way they did in `1.21.4`: every column block the boat moves through in a tick pushes it up (down for magma columns) unless the block above it is air, so columns under `structure_void` push the boat again. Only has an effect on `1.21.5+`; what the game does at a column's top, including the launch after 60 ticks, is not changed.
 
 | Packet ID    | Enabled (default `false`) |
 |--------------|---------------------------|
@@ -568,3 +579,66 @@ Makes a boat bounce off slime blocks the way it did before `26.2`: after landing
 | Packet ID    | Enabled (default `false`) |
 |--------------|---------------------------|
 | 57 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Steering <Badge type="tip" text="^0.5.2" />
+Turns a boat with the sine table of `1.21.4`, which rounds the angle in a different way. Only has an effect on `1.21.11+`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 58 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Bed Bounce <Badge type="tip" text="^0.5.2" />
+Makes a boat bounce off beds the way it did before `26.2`: after landing it keeps `0.528` of its downward speed. Only has an effect on `26.2+`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 59 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Currents <Badge type="tip" text="^0.5.2" />
+Makes water and lava currents push a boat the way they did in `1.21.4`. Only has an effect on `26.1+`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 60 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Block Effects <Badge type="tip" text="^0.5.2" />
+Makes a moving boat touch the same blocks in the same order as in `1.21.4`, which decides how cobwebs, honey and powder snow slow it. Only has an effect on `1.21.5+`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 61 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Step Collisions <Badge type="tip" text="^0.5.2" />
+Lets a boat step up below an entity the way it did in `1.21.4`, where an entity above the boat only stopped it when the boat moved into it. Only has an effect on `26.3+`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 62 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Fall Distance <Badge type="tip" text="^0.5.2" />
+Keeps the fall distance and fall speed of the boat a player drives at `0`, as in `1.21.4`. Without it (and with fall damage on), a boat that fell more than 2.5 blocks lands on top of powder snow, and landing in water puts it at another height. Has an effect on every version but `1.21.4`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 63 (`short`) | `boolean`                 |
+
+***
+
+### Set Legacy Bubble Launch <Badge type="tip" text="^0.5.2" />
+Launches a boat that spent 60 ticks on top of a bubble column the way `1.21.4` did: 2.7 blocks up in one tick, then no speed. Only has an effect on `26.3+`.
+
+| Packet ID    | Enabled (default `false`) |
+|--------------|---------------------------|
+| 64 (`short`) | `boolean`                 |

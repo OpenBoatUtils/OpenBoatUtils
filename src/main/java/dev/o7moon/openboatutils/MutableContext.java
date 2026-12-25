@@ -50,6 +50,13 @@ public abstract class MutableContext implements ISettingContext {
     private boolean hasLegacyBubbleColumns;
     private boolean hasSlimeCompatibility;
     private boolean hasLegacySlimeBounce;
+    private boolean hasLegacySteering;
+    private boolean hasLegacyBedBounce;
+    private boolean hasLegacyCurrents;
+    private boolean hasLegacyBlockEffects;
+    private boolean hasLegacyStepCollisions;
+    private boolean hasLegacyFallDistance;
+    private boolean hasLegacyBubbleLaunch;
 
     private final Map<ResourceLocation, Float> blockSlipperiness = new HashMap<>(ISettingContext.getVanillaSlipperinessMap());
     private final Map<PerBlockSetting, Map<ResourceLocation, Float>> blockSettings = new HashMap<>();
@@ -84,9 +91,9 @@ public abstract class MutableContext implements ISettingContext {
     @Override public @Nullable Float getBlockSetting(ResourceLocation id, PerBlockSetting type) {
         if (!blocksWithSettings.contains(id)) return null;
 
-        return blockSettings
-                .computeIfAbsent(type, unused -> new HashMap<>())
-                .get(id);
+        // the render, client and server threads read this at the same time, so it must not create the map
+        Map<ResourceLocation, Float> values = blockSettings.get(type);
+        return values == null ? null : values.get(id);
     }
     @Override public int getCollisionResolution() { return collisionResolution; }
     @Override public float getWalltapMultiplier() { return walltapMultiplier; }
@@ -106,6 +113,13 @@ public abstract class MutableContext implements ISettingContext {
     @Override public boolean hasLegacyBubbleColumns() { return hasLegacyBubbleColumns; }
     @Override public boolean hasSlimeCompatibility() { return hasSlimeCompatibility; }
     @Override public boolean hasLegacySlimeBounce() { return hasLegacySlimeBounce; }
+    @Override public boolean hasLegacySteering() { return hasLegacySteering; }
+    @Override public boolean hasLegacyBedBounce() { return hasLegacyBedBounce; }
+    @Override public boolean hasLegacyCurrents() { return hasLegacyCurrents; }
+    @Override public boolean hasLegacyBlockEffects() { return hasLegacyBlockEffects; }
+    @Override public boolean hasLegacyStepCollisions() { return hasLegacyStepCollisions; }
+    @Override public boolean hasLegacyFallDistance() { return hasLegacyFallDistance; }
+    @Override public boolean hasLegacyBubbleLaunch() { return hasLegacyBubbleLaunch; }
 
     @Override
     public Set<ResourceLocation> getBlocksWithSettings() { return blocksWithSettings; }
@@ -150,6 +164,13 @@ public abstract class MutableContext implements ISettingContext {
     public MutableContext setHasLegacyBubbleColumns(boolean v) { this.hasLegacyBubbleColumns = v; return this; }
     public MutableContext setHasSlimeCompatibility(boolean v) { this.hasSlimeCompatibility = v; return this; }
     public MutableContext setHasLegacySlimeBounce(boolean v) { this.hasLegacySlimeBounce = v; return this; }
+    public MutableContext setHasLegacySteering(boolean v) { this.hasLegacySteering = v; return this; }
+    public MutableContext setHasLegacyBedBounce(boolean v) { this.hasLegacyBedBounce = v; return this; }
+    public MutableContext setHasLegacyCurrents(boolean v) { this.hasLegacyCurrents = v; return this; }
+    public MutableContext setHasLegacyBlockEffects(boolean v) { this.hasLegacyBlockEffects = v; return this; }
+    public MutableContext setHasLegacyStepCollisions(boolean v) { this.hasLegacyStepCollisions = v; return this; }
+    public MutableContext setHasLegacyFallDistance(boolean v) { this.hasLegacyFallDistance = v; return this; }
+    public MutableContext setHasLegacyBubbleLaunch(boolean v) { this.hasLegacyBubbleLaunch = v; return this; }
 
     public MutableContext addToCollisionFilter(EntityType<?> type) {
         this.collisionFilteredEntities.add(type);
@@ -224,6 +245,13 @@ public abstract class MutableContext implements ISettingContext {
         this.hasLegacyBubbleColumns = other.hasLegacyBubbleColumns();
         this.hasSlimeCompatibility = other.hasSlimeCompatibility();
         this.hasLegacySlimeBounce = other.hasLegacySlimeBounce();
+        this.hasLegacySteering = other.hasLegacySteering();
+        this.hasLegacyBedBounce = other.hasLegacyBedBounce();
+        this.hasLegacyCurrents = other.hasLegacyCurrents();
+        this.hasLegacyBlockEffects = other.hasLegacyBlockEffects();
+        this.hasLegacyStepCollisions = other.hasLegacyStepCollisions();
+        this.hasLegacyFallDistance = other.hasLegacyFallDistance();
+        this.hasLegacyBubbleLaunch = other.hasLegacyBubbleLaunch();
 
         this.blocksWithSettings = new HashSet<>(other.getBlocksWithSettings());
         this.settingsInUse = new HashSet<>(Arrays.stream(PerBlockSetting.values()).filter(other::hasAnyBlocksWithSetting).toList());

@@ -13,21 +13,36 @@ import java.util.Optional;
 import java.util.Set;
 
 // LegacyBubbleColumns: one pass of 1.21.4's Entity.checkInsideBlocks (oldPosition to position), bubble columns only.
-// Every column block the move visits pushes the boat unless the block above is air. 26.4 visits other blocks and
+// Every column block the move visits pushes the boat unless the block above is air. 1.21.5 visits other blocks and
 // treats any block without collision or fluid above (structure_void) as the top, so it is ported here.
 public final class LegacyBubbleColumns {
     public static void apply(Entity boat) {
-        for (BlockPos pos : boxTraverseBlocks(boat.oldPosition(), boat.position(), boat.getBoundingBox().deflate(1.0E-5F))) {
-            BlockState state = boat.level().getBlockState(pos);
-            if (!(state.getBlock() instanceof BubbleColumnBlock) || boat.level().getBlockState(pos.above()).isAir()) continue;
-            Vec3 v = boat.getDeltaMovement();
-            boat.setDeltaMovement(v.x, state.getValue(BubbleColumnBlock.DRAG_DOWN) ? Math.max(-0.3, v.y - 0.03) : Math.min(0.7, v.y + 0.06), v.z);
-            boat.resetFallDistance();
+        for (BlockPos pos : boxTraverseBlocks(boat.oldPosition(), boat.position(), boat.getBoundingBox().deflate(1.0E-5F))) push(boat, pos);
+    }
+
+    static boolean push(Entity boat, BlockPos pos) {
+        BlockState state = boat.level().getBlockState(pos);
+        if (!(state.getBlock() instanceof BubbleColumnBlock) || boat.level().getBlockState(pos.above()).isAir()) return false;
+        Vec3 v = boat.getDeltaMovement();
+        boat.setDeltaMovement(v.x, state.getValue(BubbleColumnBlock.DRAG_DOWN) ? Math.max(-0.3, v.y - 0.03) : Math.min(0.7, v.y + 0.06), v.z);
+        boat.resetFallDistance();
+        return true;
+    }
+
+    // 1.21.4 only launched boats off columns under air, newer versions also off those under a block like structure_void
+    public static boolean isUnderCap(Entity boat) {
+        boolean capped = false;
+        for (BlockPos pos : BlockPos.betweenClosed(boat.getBoundingBox())) {
+            if (!(boat.level().getBlockState(pos).getBlock() instanceof BubbleColumnBlock)) continue;
+            BlockState above = boat.level().getBlockState(pos.above());
+            if (above.isAir()) return false;
+            if (above.getFluidState().isEmpty()) capped = true;
         }
+        return capped;
     }
 
     // 1.21.4 BlockGetter.boxTraverseBlocks and addCollisionsAlongTravel
-    private static Iterable<BlockPos> boxTraverseBlocks(Vec3 from, Vec3 to, AABB box) {
+    static Iterable<BlockPos> boxTraverseBlocks(Vec3 from, Vec3 to, AABB box) {
         Vec3 travel = to.subtract(from);
         if (travel.lengthSqr() < Mth.square(0.99999F)) return BlockPos.betweenClosed(box);
 

@@ -157,7 +157,18 @@ public interface Modes {
                     .setStepSize(1.25f)
                     .setWaterElevation(true);
 
-            case Mode.DEFAULT_BLUE_ICE -> context.setDefaultSlipperiness(0.989f);
+            case DEFAULT_BLUE_ICE -> context.setDefaultSlipperiness(0.989f);
+
+            case LEGACY_1_21_4 -> context
+                    .setHasLegacyBubbleColumns(true)
+                    .setHasLegacySlimeBounce(true)
+                    .setHasLegacySteering(true)
+                    .setHasLegacyBedBounce(true)
+                    .setHasLegacyCurrents(true)
+                    .setHasLegacyBlockEffects(true)
+                    .setHasLegacyStepCollisions(true)
+                    .setHasLegacyFallDistance(true)
+                    .setHasLegacyBubbleLaunch(true);
         }
     }
 }

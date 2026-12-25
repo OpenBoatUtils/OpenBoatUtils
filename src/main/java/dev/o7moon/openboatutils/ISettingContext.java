@@ -58,6 +58,13 @@ public interface ISettingContext {
     boolean hasLegacyBubbleColumns();
     boolean hasSlimeCompatibility();
     boolean hasLegacySlimeBounce();
+    boolean hasLegacySteering();
+    boolean hasLegacyBedBounce();
+    boolean hasLegacyCurrents();
+    boolean hasLegacyBlockEffects();
+    boolean hasLegacyStepCollisions();
+    boolean hasLegacyFallDistance();
+    boolean hasLegacyBubbleLaunch();
 
     Set<ResourceLocation> getBlocksWithSettings();
     boolean hasAnyBlocksWithSetting(PerBlockSetting type);
@@ -119,6 +126,13 @@ public interface ISettingContext {
             @Override public boolean hasLegacyBubbleColumns() { return false; }
             @Override public boolean hasSlimeCompatibility() { return false; }
             @Override public boolean hasLegacySlimeBounce() { return false; }
+            @Override public boolean hasLegacySteering() { return false; }
+            @Override public boolean hasLegacyBedBounce() { return false; }
+            @Override public boolean hasLegacyCurrents() { return false; }
+            @Override public boolean hasLegacyBlockEffects() { return false; }
+            @Override public boolean hasLegacyStepCollisions() { return false; }
+            @Override public boolean hasLegacyFallDistance() { return false; }
+            @Override public boolean hasLegacyBubbleLaunch() { return false; }
 
             @Override public Set<ResourceLocation> getBlocksWithSettings() { return Set.of(); }
 
