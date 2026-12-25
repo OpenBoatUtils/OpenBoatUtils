@@ -625,18 +625,9 @@ Keeps the fall distance and fall speed of the boat a player drives at `0`, as in
 
 ***
 
-### Set Legacy Boat Spin <Badge type="tip" text="^0.5.2" />
-Lets a boat keep its spin when the player leaves it, as in `1.21.4`. Only has an effect on `26.4+`.
-
-| Packet ID    | Enabled (default `false`) |
-|--------------|---------------------------|
-| 64 (`short`) | `boolean`                 |
-
-***
-
 ### Set Legacy Bubble Launch <Badge type="tip" text="^0.5.2" />
 Launches a boat that spent 60 ticks on top of a bubble column the way `1.21.4` did: 2.7 blocks up in one tick, then no speed. Only has an effect on `26.4+`.
 
 | Packet ID    | Enabled (default `false`) |
 |--------------|---------------------------|
-| 65 (`short`) | `boolean`                 |
+| 64 (`short`) | `boolean`                 |

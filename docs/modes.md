@@ -132,7 +132,6 @@ Makes a boat on `26.4+` move the way it did in `1.21.4`, for tracks built on it 
 | Legacy Block Effects | true |
 | Legacy Step Collisions | true |
 | Legacy Fall Distance | true |
-| Legacy Boat Spin | true |
 | Legacy Bubble Launch | true |
 
 ---

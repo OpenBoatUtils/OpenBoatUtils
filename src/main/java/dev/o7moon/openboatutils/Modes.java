@@ -193,7 +193,6 @@ public enum Modes {
                     .setHasLegacyBlockEffects(true)
                     .setHasLegacyStepCollisions(true)
                     .setHasLegacyFallDistance(true)
-                    .setHasLegacyBoatSpin(true)
                     .setHasLegacyBubbleLaunch(true);
         }
     }

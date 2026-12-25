@@ -16,8 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 //? >= 26.4 {
-/*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 *///? }
 //? >= 1.21.5 {
@@ -799,14 +798,6 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     @WrapOperation(method = "controlBoat", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;cos(D)F"))
     private float legacyCos(double angle, Operation<Float> original) {
         return LegacyPhysics.appliesTo((AbstractBoat) (Object) this, ISettingContext::hasLegacySteering) ? LegacyPhysics.cos((float) angle) : original.call(angle);
-    }
-
-    // LegacyBoatSpin: 1.21.4 kept the spin of a boat the player left
-    @WrapWithCondition(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;deltaRotation:F", opcode = Opcodes.PUTFIELD))
-    private boolean legacySpin(AbstractBoat boat, float value) {
-        @Nullable ISettingContext context = OpenBoatUtils.instance.getEntityContext(boat.getUUID());
-        if (context == null) context = OpenBoatUtils.instance.getActiveContext();
-        return !boat.level().isClientSide() || context == null || !context.hasLegacyBoatSpin();
     }
     *///? }
 }

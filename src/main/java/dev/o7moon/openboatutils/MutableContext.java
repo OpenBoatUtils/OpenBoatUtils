@@ -54,7 +54,6 @@ public abstract class MutableContext implements ISettingContext {
     private boolean hasLegacyBlockEffects;
     private boolean hasLegacyStepCollisions;
     private boolean hasLegacyFallDistance;
-    private boolean hasLegacyBoatSpin;
     private boolean hasLegacyBubbleLaunch;
 
     private final Map<ResourceLocation, Float> blockSlipperiness = new HashMap<>(ISettingContext.getVanillaSlipperinessMap());
@@ -118,7 +117,6 @@ public abstract class MutableContext implements ISettingContext {
     @Override public boolean hasLegacyBlockEffects() { return hasLegacyBlockEffects; }
     @Override public boolean hasLegacyStepCollisions() { return hasLegacyStepCollisions; }
     @Override public boolean hasLegacyFallDistance() { return hasLegacyFallDistance; }
-    @Override public boolean hasLegacyBoatSpin() { return hasLegacyBoatSpin; }
     @Override public boolean hasLegacyBubbleLaunch() { return hasLegacyBubbleLaunch; }
 
     @Override
@@ -170,7 +168,6 @@ public abstract class MutableContext implements ISettingContext {
     public MutableContext setHasLegacyBlockEffects(boolean v) { this.hasLegacyBlockEffects = v; return this; }
     public MutableContext setHasLegacyStepCollisions(boolean v) { this.hasLegacyStepCollisions = v; return this; }
     public MutableContext setHasLegacyFallDistance(boolean v) { this.hasLegacyFallDistance = v; return this; }
-    public MutableContext setHasLegacyBoatSpin(boolean v) { this.hasLegacyBoatSpin = v; return this; }
     public MutableContext setHasLegacyBubbleLaunch(boolean v) { this.hasLegacyBubbleLaunch = v; return this; }
 
     public MutableContext addToCollisionFilter(EntityType<?> type) {
@@ -252,7 +249,6 @@ public abstract class MutableContext implements ISettingContext {
         this.hasLegacyBlockEffects = other.hasLegacyBlockEffects();
         this.hasLegacyStepCollisions = other.hasLegacyStepCollisions();
         this.hasLegacyFallDistance = other.hasLegacyFallDistance();
-        this.hasLegacyBoatSpin = other.hasLegacyBoatSpin();
         this.hasLegacyBubbleLaunch = other.hasLegacyBubbleLaunch();
 
         this.blocksWithSettings = new HashSet<>(other.getBlocksWithSettings());

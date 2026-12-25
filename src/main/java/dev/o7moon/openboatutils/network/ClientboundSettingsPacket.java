@@ -84,7 +84,6 @@ public enum ClientboundSettingsPacket {
     SET_LEGACY_BLOCK_EFFECTS,
     SET_LEGACY_STEP_COLLISIONS,
     SET_LEGACY_FALL_DISTANCE,
-    SET_LEGACY_BOAT_SPIN,
     SET_LEGACY_BUBBLE_LAUNCH;
 
     private final boolean isContext;
@@ -452,9 +451,6 @@ public enum ClientboundSettingsPacket {
             }
             case SET_LEGACY_FALL_DISTANCE -> {
                 context.setHasLegacyFallDistance(buf.readBoolean());
-            }
-            case SET_LEGACY_BOAT_SPIN -> {
-                context.setHasLegacyBoatSpin(buf.readBoolean());
             }
             case SET_LEGACY_BUBBLE_LAUNCH -> {
                 context.setHasLegacyBubbleLaunch(buf.readBoolean());
