@@ -34,6 +34,9 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
     public static final PlayByteBufChannel CONTEXT_CHANNEL = new PlayByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "context"));
     public static final ConfigurationByteBufChannel CONFIGURATION_CHANNEL = new ConfigurationByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "configuration"));
 
+    public static final PlayByteBufChannel TAMPER_CHANNEL = new PlayByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tamper"));
+    public static final ConfigurationByteBufChannel TAMPER_CONFIGURATION_CHANNEL = new ConfigurationByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tamper"));
+
     public static final ResourceLocation DEFAULT_CONTEXT = ResourceLocation.fromNamespaceAndPath(NAMESPACE, "default");
 
     public static OpenBoatUtils instance;
@@ -62,6 +65,8 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
         SETTING_CHANNEL.registerCodec();
         CONTEXT_CHANNEL.registerCodec();
         CONFIGURATION_CHANNEL.registerCodec();
+        TAMPER_CHANNEL.registerCodec();
+        TAMPER_CONFIGURATION_CHANNEL.registerCodec();
 
         SETTING_CHANNEL.registerServerHandler((bytePayload, context) -> {
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytePayload.getData()));

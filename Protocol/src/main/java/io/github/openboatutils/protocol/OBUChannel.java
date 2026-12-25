@@ -3,7 +3,9 @@ package io.github.openboatutils.protocol;
 public enum OBUChannel {
     SETTINGS(Phase.PLAY, "openboatutils:settings"),
     CONTEXT(Phase.PLAY, "openboatutils:context"),
-    CONFIGURATION(Phase.CONFIGURATION, "openboatutils:configuration");
+    CONFIGURATION(Phase.CONFIGURATION, "openboatutils:configuration"),
+    CHALLENGE_CONFIGURATION(Phase.CONFIGURATION, "openboatutils:tamper"),
+    CHALLENGE_PLAY(Phase.PLAY, "openboatutils:tamper");
 
     private final Phase phase;
     private final String channel;

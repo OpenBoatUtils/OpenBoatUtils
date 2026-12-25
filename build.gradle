@@ -6,6 +6,11 @@ plugins {
 
 apply plugin: project.loom_plugin
 
+def tamperScript = rootProject.file("gradle/tamper.gradle")
+if (tamperScript.exists()) {
+    apply from: tamperScript
+}
+
 version = project.mod_version
 group = project.maven_group
 

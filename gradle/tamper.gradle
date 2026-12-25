@@ -1,0 +1,42 @@
+import java.security.*
+import java.security.spec.PKCS8EncodedKeySpec
+
+tasks.register('buildIdentity') {
+    def outDir = layout.buildDirectory.dir('generated/identity')
+    def masterPath = providers.environmentVariable('OPENBOATUTILS_MASTER_KEY')
+    def version = project.version.toString()
+    outputs.dir(outDir)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def dir = outDir.get().asFile
+        project.delete(dir)
+        dir.mkdirs()
+        if (!masterPath.present) {
+            return
+        }
+
+        def pem = new File(masterPath.get()).text.replaceAll(/-----[^-]+-----|\s/, '')
+        def master = KeyFactory.getInstance('Ed25519')
+                .generatePrivate(new PKCS8EncodedKeySpec(pem.decodeBase64()))
+        def pair = KeyPairGenerator.getInstance('Ed25519').generateKeyPair()
+
+        def bytes = new ByteArrayOutputStream()
+        def data = new DataOutputStream(bytes)
+        data.writeUTF('openboatutils-cert-v1')
+        data.writeUTF(version)
+        data.write(pair.public.encoded)
+
+        def signer = Signature.getInstance('Ed25519')
+        signer.initSign(master)
+        signer.update(bytes.toByteArray())
+
+        new File(dir, 'openboatutils-identity.properties').text =
+                "version=${version}\n" +
+                        "private=${pair.private.encoded.encodeBase64()}\n" +
+                        "public=${pair.public.encoded.encodeBase64()}\n" +
+                        "cert=${signer.sign().encodeBase64()}\n"
+    }
+}
+
+jar { from(tasks.named('buildIdentity')) }
