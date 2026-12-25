@@ -2,12 +2,14 @@ package dev.o7moon.openboatutils;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.arguments.*;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.o7moon.openboatutils.network.FriendlyByteBufWriter;
 import io.github.openboatutils.protocol.OBUPacket;
 import io.github.openboatutils.protocol.channels.OBUContextPacket;
@@ -15,11 +17,14 @@ import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.*;
 import net.minecraft.server.level.ServerPlayer;
+import java.lang.reflect.*;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.Locale;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,56 +97,135 @@ public interface SingleplayerCommands {
 
     @FunctionalInterface
     interface PacketConsumer {
-        int consume(CommandContext<CommandSourceStack> context, OBUSettingsPacket packet) throws CommandSyntaxException;
+        int consume(CommandContext<CommandSourceStack> context, OBUPacket packet) throws CommandSyntaxException;
     }
+
+    record Param(String name, Class<?> type, Type genericType) {}
 
     private static LiteralArgumentBuilder<CommandSourceStack> getBoatUtilsNode(LiteralArgumentBuilder<CommandSourceStack> root, PacketConsumer consumer, Class<? extends OBUPacket> packetClass) {
         for (Class<?> subclass : packetClass.getPermittedSubclasses()) {
-            LiteralArgumentBuilder<CommandSourceStack> top = literal(subclass.getSimpleName().toLowerCase());
+            LiteralArgumentBuilder<CommandSourceStack> top = literal(subclass.getSimpleName().toLowerCase(Locale.ROOT));
 
             List<Field> fields = new ArrayList<>();
-            for (Field declaredField : subclass.getDeclaredFields()) {
-                if (!declaredField.getType().isEnum() && resolveArgumentType(declaredField.getType()) == null)
-                    continue;
-                declaredField.setAccessible(true);
-                fields.add(declaredField);
+            for (Field field : subclass.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) continue;
+                if (!field.getType().isEnum() && resolveArgumentType(field.getType()) == null) continue;
+                field.setAccessible(true);
+                fields.add(field);
             }
 
-            attach(top, subclass, fields, 0, new HashMap<>(), consumer);
+            Constructor<?> enumConstructor = findEnumConstructor(subclass);
+            List<Param> params = new ArrayList<>();
+
+            if (enumConstructor != null) {
+                Parameter[] parameters = enumConstructor.getParameters();
+                for (int i = 0; i < parameters.length; i++) {
+                    Parameter p = parameters[i];
+                    // Real parameter names only exist when compiled with -parameters
+                    String name = p.isNamePresent() ? p.getName()
+                            : fields.size() == parameters.length ? fields.get(i).getName()
+                            : "arg" + i;
+                    params.add(new Param(name, p.getType(), p.getParameterizedType()));
+                }
+            } else {
+                for (Field field : fields) {
+                    params.add(new Param(field.getName(), field.getType(), field.getGenericType()));
+                }
+            }
+
+            // Lists and sets go last so they can be greedy strings
+            List<Integer> order = new ArrayList<>();
+            for (int i = 0; i < params.size(); i++) order.add(i);
+            order.sort(Comparator.comparing(i -> isCollection(params.get(i).type())));
+
+            attach(top, params, order, 0, new HashMap<>(), (ctx, values) ->
+                    consumer.consume(ctx, buildPacket(subclass, enumConstructor, fields, params, ctx, values)));
             root.then(top);
         }
         return root;
     }
 
-    // Recursively builds the command tree. Enum fields branch into one literal per constant
-    private static void attach(ArgumentBuilder<CommandSourceStack, ?> parent, Class<?> subclass, List<Field> fields,
-                               int index, Map<Field, Object> enumValues, PacketConsumer consumer) {
-        if (index == fields.size()) {
-            parent.executes(ctx -> consumer.consume(ctx, buildPacket(subclass, ctx, fields, enumValues)));
+    @FunctionalInterface
+    interface Executor {
+        int run(CommandContext<CommandSourceStack> ctx, Map<Integer, Object> enumValues) throws CommandSyntaxException;
+    }
+
+    private static Constructor<?> findEnumConstructor(Class<?> subclass) {
+        Constructor<?> best = null;
+        int bestScore = 0;
+
+        for (Constructor<?> constructor : subclass.getConstructors()) {
+            int score = 0;
+            boolean supported = true;
+
+            for (Parameter p : constructor.getParameters()) {
+                if (p.getType() == EnumSet.class) score += 100;
+                else if (p.getType().isEnum()) score += 1;
+                else if (p.getType() != List.class && !isScalar(p.getType())) supported = false;
+            }
+
+            if (supported && score > bestScore) {
+                best = constructor;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    private static boolean isScalar(Class<?> type) {
+        return switch (type.getSimpleName()) {
+            case "boolean", "Boolean", "String", "byte", "Byte", "short", "Short", "int", "Integer",
+                 "long", "Long", "float", "Float", "double", "Double", "UUID" -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean isCollection(Class<?> type) {
+        return type == List.class || type == EnumSet.class;
+    }
+
+    private static Class<?> elementType(Type genericType) {
+        return (Class<?>) ((ParameterizedType) genericType).getActualTypeArguments()[0];
+    }
+
+    // Recursively builds the command tree. Enum params branch into one literal per constant
+    private static void attach(ArgumentBuilder<CommandSourceStack, ?> parent, List<Param> params, List<Integer> order,
+                               int depth, Map<Integer, Object> enumValues, Executor executor) {
+        if (depth == order.size()) {
+            parent.executes(ctx -> executor.run(ctx, enumValues));
             return;
         }
 
-        Field field = fields.get(index);
-        if (field.getType().isEnum()) {
-            for (Object constant : field.getType().getEnumConstants()) {
-                LiteralArgumentBuilder<CommandSourceStack> literal = literal(((Enum<?>) constant).name().toLowerCase());
-                Map<Field, Object> next = new HashMap<>(enumValues);
-                next.put(field, constant);
-                attach(literal, subclass, fields, index + 1, next, consumer);
-                parent.then(literal);
+        int index = order.get(depth);
+        Param param = params.get(index);
+        Class<?> type = param.type();
+
+        if (type.isEnum()) {
+            for (Object constant : type.getEnumConstants()) {
+                LiteralArgumentBuilder<CommandSourceStack> node = literal(((Enum<?>) constant).name().toLowerCase(Locale.ROOT));
+                Map<Integer, Object> next = new HashMap<>(enumValues);
+                next.put(index, constant);
+                attach(node, params, order, depth + 1, next, executor);
+                parent.then(node);
             }
-        } else {
-            RequiredArgumentBuilder<CommandSourceStack, ?> arg = argument(field.getName(), resolveArgumentType(field.getType()));
-            attach(arg, subclass, fields, index + 1, enumValues, consumer);
-            parent.then(arg);
+            return;
         }
+
+        // A greedy string is only valid as the final argument
+        ArgumentType<?> argumentType = isCollection(type)
+                ? (depth == order.size() - 1 ? greedyString() : string())
+                : resolveArgumentType(type);
+        RequiredArgumentBuilder<CommandSourceStack, ?> arg = argument(param.name(), argumentType);
+
+        attach(arg, params, order, depth + 1, enumValues, executor);
+        parent.then(arg);
     }
 
     private static ArgumentType<?> resolveArgumentType(Class<?> type) {
         return switch (type.getSimpleName()) {
             case "boolean", "Boolean" -> bool();
             case "String" -> string();
-            case "List" -> greedyString();
+            case "List", "EnumSet" -> greedyString();
             case "byte", "Byte" -> integer(Byte.MIN_VALUE, Byte.MAX_VALUE);
             case "int", "Integer" -> integer();
             case "float", "Float" -> floatArg();
@@ -154,35 +238,75 @@ public interface SingleplayerCommands {
         };
     }
 
-    private static Object extractValue(CommandContext<CommandSourceStack> ctx, Field field, Map<Field, Object> enumValues) {
-        String argName = field.getName();
-        Class<?> t = field.getType();
+    private static Object extractValue(CommandContext<CommandSourceStack> ctx, Param param) throws CommandSyntaxException {
+        String name = param.name();
+        Class<?> type = param.type();
 
-        if (t.isEnum())
-            return enumValues.get(field);
+        if (type == EnumSet.class || type == List.class) {
+            Class<?> element = elementType(param.genericType());
+            List<Object> values = new ArrayList<>();
+            for (String raw : getString(ctx, name).split(",")) {
+                values.add(parseElement(element, raw.trim()));
+            }
+            if (type == List.class) return values;
 
-        return switch (t.getSimpleName()) {
-            case "String" -> getString(ctx, argName);
-            case "List" -> Arrays.asList(getString(ctx, argName).split(","));
-            case "byte", "Byte" -> (byte) getInteger(ctx, argName);
-            case "int", "Integer" -> getInteger(ctx, argName);
-            case "float", "Float" -> getFloat(ctx, argName);
-            case "double", "Double" -> getDouble(ctx, argName);
-            case "long", "Long" -> getLong(ctx, argName);
-            case "boolean", "Boolean" -> getBool(ctx, argName);
-            case "short", "Short" -> (short) getInteger(ctx, argName);
-            default -> throw new IllegalStateException("Unexpected value: " + t.getSimpleName());
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            EnumSet set = EnumSet.noneOf((Class) element);
+            set.addAll(values);
+            return set;
+        }
+
+        return switch (type.getSimpleName()) {
+            case "String" -> getString(ctx, name);
+            case "byte", "Byte" -> (byte) getInteger(ctx, name);
+            case "short", "Short" -> (short) getInteger(ctx, name);
+            case "int", "Integer" -> getInteger(ctx, name);
+            case "long", "Long" -> getLong(ctx, name);
+            case "float", "Float" -> getFloat(ctx, name);
+            case "double", "Double" -> getDouble(ctx, name);
+            case "boolean", "Boolean" -> getBool(ctx, name);
+            case "UUID" -> UuidArgument.getUuid(ctx, name);
+            default -> throw new IllegalStateException("Unexpected value: " + type.getSimpleName());
         };
     }
 
-    private static OBUSettingsPacket buildPacket(Class<?> subclass, CommandContext<CommandSourceStack> ctx,
-                                                 List<Field> fields, Map<Field, Object> enumValues) {
+    private static Object parseElement(Class<?> type, String raw) throws CommandSyntaxException {
         try {
-            Object instance = subclass.getDeclaredConstructor().newInstance();
-            for (Field field : fields) {
-                field.set(instance, extractValue(ctx, field, enumValues));
+            if (type.isEnum()) {
+                for (Object constant : type.getEnumConstants()) {
+                    if (((Enum<?>) constant).name().equalsIgnoreCase(raw)) return constant;
+                }
+            } else if (type == String.class) {
+                return raw;
+            } else if (type == Short.class) {
+                return Short.parseShort(raw);
+            } else if (type == Byte.class) {
+                return Byte.parseByte(raw);
+            } else if (type == Integer.class) {
+                return Integer.parseInt(raw);
             }
-            return (OBUSettingsPacket) instance;
+        } catch (NumberFormatException ignored) {
+            // reported below
+        }
+        throw new SimpleCommandExceptionType(new LiteralMessage("Invalid value: " + raw)).create();
+    }
+
+    private static OBUPacket buildPacket(Class<?> subclass, Constructor<?> enumConstructor, List<Field> fields, List<Param> params, CommandContext<CommandSourceStack> ctx, Map<Integer, Object> enumValues) throws CommandSyntaxException {
+        Object[] values = new Object[params.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = params.get(i).type().isEnum() ? enumValues.get(i) : extractValue(ctx, params.get(i));
+        }
+
+        try {
+            if (enumConstructor != null) {
+                return (OBUPacket) enumConstructor.newInstance(values);
+            }
+
+            Object instance = subclass.getDeclaredConstructor().newInstance();
+            for (int i = 0; i < values.length; i++) {
+                fields.get(i).set(instance, values[i]);
+            }
+            return (OBUPacket) instance;
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException("Failed to build packet for " + subclass.getSimpleName(), e);
         }
