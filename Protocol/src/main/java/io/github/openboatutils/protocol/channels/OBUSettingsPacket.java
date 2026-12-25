@@ -1,15 +1,13 @@
 package io.github.openboatutils.protocol.channels;
 
-import io.github.openboatutils.protocol.OBUChannel;
-import io.github.openboatutils.protocol.OBUPacket;
-import io.github.openboatutils.protocol.PacketWriter;
-import io.github.openboatutils.protocol.Payload;
+import io.github.openboatutils.protocol.*;
 
 import java.io.IOException;
+import java.util.EnumSet;
 import java.util.List;
 
 public sealed interface OBUSettingsPacket extends OBUPacket
-        permits OBUSettingsPacket.AccelStacking, OBUSettingsPacket.AirControl, OBUSettingsPacket.AirStepping, OBUSettingsPacket.AllowedPerspective, OBUSettingsPacket.BCollisionMode, OBUSettingsPacket.BackwardAccel, OBUSettingsPacket.BlockSlipperiness, OBUSettingsPacket.BrakeSlipperiness, OBUSettingsPacket.ClearSlipperines, OBUSettingsPacket.CollisionFilterAddEntityType, OBUSettingsPacket.CollisionFilterClear, OBUSettingsPacket.CollisionResolution, OBUSettingsPacket.Compound, OBUSettingsPacket.CoyoteTime, OBUSettingsPacket.DefaultSlipperiness, OBUSettingsPacket.ExclusiveMode, OBUSettingsPacket.ExclusiveModeSeries, OBUSettingsPacket.FallDamage, OBUSettingsPacket.FixDoubleWaterElevation, OBUSettingsPacket.ForwardAccel, OBUSettingsPacket.Fov, OBUSettingsPacket.Gravity, OBUSettingsPacket.HoneyCompatibility, OBUSettingsPacket.Impulse, OBUSettingsPacket.ImpulseRelative, OBUSettingsPacket.InterpolationCompatibility, OBUSettingsPacket.JumpForce, OBUSettingsPacket.Jumps, OBUSettingsPacket.LateralSlipperiness, OBUSettingsPacket.LegacyBubbleColumns, OBUSettingsPacket.LegacySlimeBounce, OBUSettingsPacket.MaxSpeed, OBUSettingsPacket.MaxSpeedResistance, OBUSettingsPacket.Mode, OBUSettingsPacket.ModeSeries, OBUSettingsPacket.MultiStepping, OBUSettingsPacket.PerBlock, OBUSettingsPacket.Perspective, OBUSettingsPacket.PotentSulfurBaseLaunchSpeed, OBUSettingsPacket.PotentSulfurLaunchForce, OBUSettingsPacket.RemoveBlockSlipperiness, OBUSettingsPacket.ResendVersion, OBUSettingsPacket.Reset, OBUSettingsPacket.ResetOnWorldLoad, OBUSettingsPacket.Scale, OBUSettingsPacket.SetVelocity, OBUSettingsPacket.SlimeCompatibility, OBUSettingsPacket.StepSize, OBUSettingsPacket.StepUpSlipperiness, OBUSettingsPacket.SurfaceWaterControl, OBUSettingsPacket.SwimForce, OBUSettingsPacket.Transparency, OBUSettingsPacket.TurnAccel, OBUSettingsPacket.UnderwaterControl, OBUSettingsPacket.WalltapMultiplier, OBUSettingsPacket.WaterElevation, OBUSettingsPacket.WaterJumping, OBUSettingsPacket.YawAccel {
+        permits OBUSettingsPacket.AccelStacking, OBUSettingsPacket.AirControl, OBUSettingsPacket.AirStepping, OBUSettingsPacket.AllowedPerspective, OBUSettingsPacket.BackwardAccel, OBUSettingsPacket.BlockSlipperiness, OBUSettingsPacket.BrakeSlipperiness, OBUSettingsPacket.ClearSlipperines, OBUSettingsPacket.CollisionFilterAddEntityType, OBUSettingsPacket.CollisionFilterClear, OBUSettingsPacket.CollisionResolution, OBUSettingsPacket.Compound, OBUSettingsPacket.CoyoteTime, OBUSettingsPacket.DefaultSlipperiness, OBUSettingsPacket.ExclusiveMode, OBUSettingsPacket.ExclusiveModeSeries, OBUSettingsPacket.FallDamage, OBUSettingsPacket.FixDoubleWaterElevation, OBUSettingsPacket.ForwardAccel, OBUSettingsPacket.Fov, OBUSettingsPacket.Gravity, OBUSettingsPacket.HoneyCompatibility, OBUSettingsPacket.Impulse, OBUSettingsPacket.ImpulseRelative, OBUSettingsPacket.InterpolationCompatibility, OBUSettingsPacket.JumpForce, OBUSettingsPacket.Jumps, OBUSettingsPacket.LateralSlipperiness, OBUSettingsPacket.LegacyBubbleColumns, OBUSettingsPacket.LegacySlimeBounce, OBUSettingsPacket.MaxSpeed, OBUSettingsPacket.MaxSpeedResistance, OBUSettingsPacket.Mode, OBUSettingsPacket.ModeSeries, OBUSettingsPacket.MultiStepping, OBUSettingsPacket.PerBlock, OBUSettingsPacket.Perspective, OBUSettingsPacket.PotentSulfurBaseLaunchSpeed, OBUSettingsPacket.PotentSulfurLaunchForce, OBUSettingsPacket.RemoveBlockSlipperiness, OBUSettingsPacket.ResendVersion, OBUSettingsPacket.Reset, OBUSettingsPacket.ResetOnWorldLoad, OBUSettingsPacket.Scale, OBUSettingsPacket.CollisionMode, OBUSettingsPacket.SetVelocity, OBUSettingsPacket.SlimeCompatibility, OBUSettingsPacket.StepSize, OBUSettingsPacket.StepUpSlipperiness, OBUSettingsPacket.SurfaceWaterControl, OBUSettingsPacket.SwimForce, OBUSettingsPacket.Transparency, OBUSettingsPacket.TurnAccel, OBUSettingsPacket.UnderwaterControl, OBUSettingsPacket.WalltapMultiplier, OBUSettingsPacket.WaterElevation, OBUSettingsPacket.WaterJumping, OBUSettingsPacket.YawAccel {
 
     @Override default short getPacketId() {
         throw new RuntimeException("Not Implemented");
@@ -147,6 +145,9 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public Mode() {}
         public Mode(short mode_id) {
             this.mode_id = mode_id;
+        }
+        public Mode(io.github.openboatutils.protocol.Mode mode) {
+            this((short) mode.ordinal());
         }
 
         public short getVersion() { return 16; }
@@ -297,6 +298,9 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public ExclusiveMode(short mode_id) {
             this.mode_id = mode_id;
         }
+        public ExclusiveMode(io.github.openboatutils.protocol.Mode mode) {
+            this((short) mode.ordinal());
+        }
 
         public short getVersion() { return 16; }
         public short getPacketId() { return 18; }
@@ -382,6 +386,9 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public ModeSeries(List<Short> mode_ids) {
             this.mode_ids = mode_ids;
         }
+        public ModeSeries(EnumSet<io.github.openboatutils.protocol.Mode> modes) {
+            this(modes.stream().map(mode -> (short) mode.ordinal()).toList());
+        }
 
         public short getVersion() { return 16; }
         public short getPacketId() { return 24; }
@@ -398,6 +405,9 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public ExclusiveModeSeries() {}
         public ExclusiveModeSeries(List<Short> mode_ids) {
             this.mode_ids = mode_ids;
+        }
+        public ExclusiveModeSeries(EnumSet<io.github.openboatutils.protocol.Mode> modes) {
+            this(modes.stream().map(mode -> (short) mode.ordinal()).toList());
         }
 
         public short getVersion() { return 16; }
@@ -431,11 +441,11 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         }
     }
 
-    final class BCollisionMode implements OBUSettingsPacket {
-        public CollisionMode mode;
+    final class CollisionMode implements OBUSettingsPacket {
+        public io.github.openboatutils.protocol.CollisionMode mode;
 
-        public BCollisionMode() {}
-        public BCollisionMode(CollisionMode mode) {
+        public CollisionMode() {}
+        public CollisionMode(io.github.openboatutils.protocol.CollisionMode mode) {
             this.mode = mode;
         }
 
@@ -977,39 +987,7 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         }
     }
 
-    enum PerBlockSetting {
-        JUMP_FORCE,
-        FORWARD_ACCEL,
-        BACKWARD_ACCEL,
-        YAW_ACCEL,
-        TURN_FORWARDS_ACCEL,
-        WALLTAP_MULTIPLIER,
-        JUMPS,
-        COYOTE_TIME,
-        STEP_UP_SLIPPERINESS,
-        LATERAL_SLIPPERINESS,
-        BRAKE_SLIPPERINESS,
-        MAX_SPEED,
-        MAX_SPEED_RESISTANCE;
-    }
 
-    enum CollisionMode {
-        VANILLA,
-        NO_BOATS_OR_PLAYERS,
-        NO_ENTITIES,
-        FILTERED,
-        NO_BOATS_OR_PLAYERS_OR_FILTERED
-    }
 
-    enum FovMode {
-        ADDITIVE,
-        MULTIPLICATIVE,
-        SET
-    }
 
-    enum PerspectiveType {
-        FIRST,
-        THIRD,
-        THIRD_BACKWARDS
-    }
 }

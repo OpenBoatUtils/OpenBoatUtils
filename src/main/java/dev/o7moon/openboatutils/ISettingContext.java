@@ -1,5 +1,7 @@
 package dev.o7moon.openboatutils;
 
+import io.github.openboatutils.protocol.CollisionMode;
+import io.github.openboatutils.protocol.PerBlockSetting;
 import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,11 +35,11 @@ public interface ISettingContext {
     int getCoyoteTime();
     boolean hasWaterJumping();
     float getSwimForce();
-    OBUSettingsPacket.CollisionMode getCollisionMode();
+    CollisionMode getCollisionMode();
     boolean hasStepWhileFalling();
     @Nullable Float getBlockSlipperiness(ResourceLocation id);
     boolean isEntityTypeFiltered(EntityType<?> type);
-    @Nullable Float getBlockSetting(ResourceLocation id, OBUSettingsPacket.PerBlockSetting setting);
+    @Nullable Float getBlockSetting(ResourceLocation id, PerBlockSetting setting);
     int getCollisionResolution();
     float getWalltapMultiplier();
     int getJumps();
@@ -58,7 +60,7 @@ public interface ISettingContext {
     boolean hasLegacySlimeBounce();
 
     Set<ResourceLocation> getBlocksWithSettings();
-    boolean hasAnyBlocksWithSetting(OBUSettingsPacket.PerBlockSetting type);
+    boolean hasAnyBlocksWithSetting(PerBlockSetting type);
 
     static Map<ResourceLocation, Float> getVanillaSlipperinessMap() {
         Map<ResourceLocation, Float> map = new HashMap<>();
@@ -94,11 +96,11 @@ public interface ISettingContext {
             @Override public int getCoyoteTime() { return 0; }
             @Override public boolean hasWaterJumping() { return false; }
             @Override public float getSwimForce() { return 0; }
-            @Override public OBUSettingsPacket.CollisionMode getCollisionMode() { return OBUSettingsPacket.CollisionMode.VANILLA; }
+            @Override public CollisionMode getCollisionMode() { return CollisionMode.VANILLA; }
             @Override public boolean hasStepWhileFalling() { return false; }
             @Override public @Nullable Float getBlockSlipperiness(ResourceLocation id) { return VANILLA_SLIPPERINESS.get(id); }
             @Override public boolean isEntityTypeFiltered(EntityType<?> type) { return false; }
-            @Override public @Nullable Float getBlockSetting(ResourceLocation id, OBUSettingsPacket.PerBlockSetting type) { return null; }
+            @Override public @Nullable Float getBlockSetting(ResourceLocation id, PerBlockSetting type) { return null; }
             @Override public int getCollisionResolution() { return 1; }
             @Override public float getWalltapMultiplier() { return 0; }
             @Override public int getJumps() { return 1; }
@@ -121,7 +123,7 @@ public interface ISettingContext {
             @Override public Set<ResourceLocation> getBlocksWithSettings() { return Set.of(); }
 
             @Override
-            public boolean hasAnyBlocksWithSetting(OBUSettingsPacket.PerBlockSetting type) { return false; }
+            public boolean hasAnyBlocksWithSetting(PerBlockSetting type) { return false; }
         };
     }
 }

@@ -1,6 +1,7 @@
 package dev.o7moon.openboatutils.network;
 
 import dev.o7moon.openboatutils.*;
+import io.github.openboatutils.protocol.*;
 import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.CameraType;
@@ -186,7 +187,7 @@ public enum ClientboundSettingsPacket {
                     short modeId = buf.readShort();
                     float modifier = buf.readFloat();
 
-                    OBUSettingsPacket.FovMode mode = OBUSettingsPacket.FovMode.values()[modeId];
+                    FovMode mode = FovMode.values()[modeId];
 
                     OpenBoatUtils.instance.setFovModifier(modifier);
                     OpenBoatUtils.instance.setFovMode(mode);
@@ -194,7 +195,7 @@ public enum ClientboundSettingsPacket {
                 case SET_PERSPECTIVE -> {
                     short typeId = buf.readShort();
 
-                    OBUSettingsPacket.PerspectiveType type = OBUSettingsPacket.PerspectiveType.values()[typeId];
+                    PerspectiveType type = PerspectiveType.values()[typeId];
 
                     OpenBoatUtils.minecraft.options.setCameraType(switch(type) {
                         case FIRST -> CameraType.FIRST_PERSON;
@@ -260,7 +261,7 @@ public enum ClientboundSettingsPacket {
                 context.setJumpForce(buf.readFloat());
             }
             case SET_MODE -> {
-                Modes.setMode(Modes.values()[buf.readShort()]);
+                Modes.setMode(Mode.values()[buf.readShort()]);
             }
             case SET_GRAVITY -> {
                 context.setGravityForce(buf.readDouble());
@@ -292,7 +293,7 @@ public enum ClientboundSettingsPacket {
             case SET_EXCLUSIVE_MODE -> {
                 short mode = buf.readShort();
                 context.applyFrom(ISettingContext.VANILLA);
-                Modes.setMode(Modes.values()[mode]);
+                Modes.setMode(Mode.values()[mode]);
             }
             case SET_COYOTE_TIME -> {
                 context.setCoyoteTime(buf.readInt());
@@ -314,7 +315,7 @@ public enum ClientboundSettingsPacket {
             case MODE_SERIES -> {
                 short amount = buf.readShort();
                 for (int i = 0; i < amount; i++) {
-                    Modes.setMode(Modes.values()[buf.readShort()]);
+                    Modes.setMode(Mode.values()[buf.readShort()]);
                 }
             }
             case EXCLUSIVE_MODE_SERIES -> {
@@ -322,17 +323,17 @@ public enum ClientboundSettingsPacket {
                 short amount = buf.readShort();
                 for (int i = 0; i < amount; i++) {
                     short mode = buf.readShort();
-                    Modes.setMode(Modes.values()[mode]);
+                    Modes.setMode(Mode.values()[mode]);
                 }
             }
             case SET_PER_BLOCK -> {
                 short index = buf.readShort();
                 float value = buf.readFloat();
 
-                OBUSettingsPacket.PerBlockSetting[] settingTypes = OBUSettingsPacket.PerBlockSetting.values();
+                PerBlockSetting[] settingTypes = PerBlockSetting.values();
 
                 if (index >= settingTypes.length) return;
-                OBUSettingsPacket.PerBlockSetting setting = settingTypes[index];
+                PerBlockSetting setting = settingTypes[index];
 
                 Arrays.stream(buf.readUtf().split(","))
                         .map(ResourceLocation::parse)
@@ -341,7 +342,7 @@ public enum ClientboundSettingsPacket {
             case SET_COLLISION_MODE -> {
                 short collisionMode = buf.readShort();
 
-                OBUSettingsPacket.CollisionMode[] collisionModes = OBUSettingsPacket.CollisionMode.values();
+                CollisionMode[] collisionModes = CollisionMode.values();
 
                 if (collisionMode >= collisionModes.length) return;
 
@@ -353,6 +354,7 @@ public enum ClientboundSettingsPacket {
             case SET_COLLISION_RESOLUTION -> {
                 context.setCollisionResolution(buf.readByte());
             }
+
             case ADD_COLLISION_ENTITYTYPE_FILTER -> {
                 Arrays.stream(buf.readUtf().split(","))
                         //? >= 26.2 {

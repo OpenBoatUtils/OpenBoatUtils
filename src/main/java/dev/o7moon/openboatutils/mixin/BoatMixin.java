@@ -1,6 +1,8 @@
 package dev.o7moon.openboatutils.mixin;
 
 import dev.o7moon.openboatutils.*;
+import io.github.openboatutils.protocol.CollisionMode;
+import io.github.openboatutils.protocol.PerBlockSetting;
 import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import net.minecraft.world.entity.*;
 import org.jetbrains.annotations.Nullable;
@@ -99,7 +101,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         openboatutils$stepHeight = f;
     }
 
-    @Unique public float openboatutils$getAverageNearbySetting(ISettingContext context, AbstractBoat instance, OBUSettingsPacket.PerBlockSetting setting) {
+    @Unique public float openboatutils$getAverageNearbySetting(ISettingContext context, AbstractBoat instance, PerBlockSetting setting) {
         AABB box = instance.getBoundingBox();
         AABB box2 = new AABB(box.minX, box.minY - 0.001, box.minZ, box.maxX, box.minY, box.maxZ);
         int i = Mth.floor(box2.minX) - 1;
@@ -146,7 +148,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         return f / (float) o;
     }
 
-    @Unique public float openboatutils$getMaxNearbySetting(ISettingContext context, AbstractBoat instance, OBUSettingsPacket.PerBlockSetting setting) {
+    @Unique public float openboatutils$getMaxNearbySetting(ISettingContext context, AbstractBoat instance, PerBlockSetting setting) {
         AABB box = instance.getBoundingBox();
         AABB box2 = new AABB(box.minX, box.minY - 0.001, box.minZ, box.maxX, box.minY, box.maxZ);
         int i = Mth.floor(box2.minX) - 1;
@@ -208,12 +210,12 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
             openboatutils$remaining_jumps = context.getJumps();
             openboatutils$debounce = false;
 
-            if (context.hasAnyBlocksWithSetting(OBUSettingsPacket.PerBlockSetting.COYOTE_TIME)) {
-                openboatutils$coyoteTimer = Math.round(openboatutils$getMaxNearbySetting(context, instance, OBUSettingsPacket.PerBlockSetting.COYOTE_TIME));
+            if (context.hasAnyBlocksWithSetting(PerBlockSetting.COYOTE_TIME)) {
+                openboatutils$coyoteTimer = Math.round(openboatutils$getMaxNearbySetting(context, instance, PerBlockSetting.COYOTE_TIME));
             }
 
-            if (context.hasAnyBlocksWithSetting(OBUSettingsPacket.PerBlockSetting.JUMPS)) {
-                openboatutils$remaining_jumps = Math.round(openboatutils$getMaxNearbySetting(context, instance, OBUSettingsPacket.PerBlockSetting.JUMPS));
+            if (context.hasAnyBlocksWithSetting(PerBlockSetting.JUMPS)) {
+                openboatutils$remaining_jumps = Math.round(openboatutils$getMaxNearbySetting(context, instance, PerBlockSetting.JUMPS));
             }
         } else {
             openboatutils$coyoteTimer--;
@@ -223,7 +225,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
             }
         }
 
-        float jumpForce = openboatutils$getAverageNearbySetting(context, instance, OBUSettingsPacket.PerBlockSetting.JUMP_FORCE);
+        float jumpForce = openboatutils$getAverageNearbySetting(context, instance, PerBlockSetting.JUMP_FORCE);
 
         boolean jumping = minecraft.options.keyJump.isDown();
 
@@ -363,24 +365,24 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
         if (context == null) return;
 
-        OBUSettingsPacket.CollisionMode mode = context.getCollisionMode();
+        CollisionMode mode = context.getCollisionMode();
 
         // TODO: investigate this logic
 
-        if (mode == OBUSettingsPacket.CollisionMode.VANILLA) return;
+        if (mode == CollisionMode.VANILLA) return;
 
-        if ((mode == OBUSettingsPacket.CollisionMode.NO_BOATS_OR_PLAYERS || mode == OBUSettingsPacket.CollisionMode.NO_BOATS_OR_PLAYERS_OR_FILTERED) &&
+        if ((mode == CollisionMode.NO_BOATS_OR_PLAYERS || mode == CollisionMode.NO_BOATS_OR_PLAYERS_OR_FILTERED) &&
                 (other instanceof AbstractBoat || other instanceof Player)) {
             ci.setReturnValue(false);
             ci.cancel();
             return;
         }
-        if (mode == OBUSettingsPacket.CollisionMode.NO_ENTITIES) {
+        if (mode == CollisionMode.NO_ENTITIES) {
             ci.setReturnValue(false);
             ci.cancel();
             return;
         }
-        if ((mode == OBUSettingsPacket.CollisionMode.FILTERED || mode == OBUSettingsPacket.CollisionMode.NO_BOATS_OR_PLAYERS_OR_FILTERED) &&
+        if ((mode == CollisionMode.FILTERED || mode == CollisionMode.NO_BOATS_OR_PLAYERS_OR_FILTERED) &&
                 (context.isEntityTypeFiltered(other.getType()))) {
             ci.setReturnValue(false);
             ci.cancel();
@@ -424,7 +426,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         // sign isn't needed here because the vanilla acceleration is exactly 1,
         // but I suppose this helps if mojang ever decides to change that value for some reason
 
-        float yaw_accel = openboatutils$getAverageNearbySetting(context, instance, OBUSettingsPacket.PerBlockSetting.YAW_ACCEL);
+        float yaw_accel = openboatutils$getAverageNearbySetting(context, instance, PerBlockSetting.YAW_ACCEL);
 
         this.deltaRotation += Mth.sign(original_delta) * yaw_accel;
     }
@@ -436,7 +438,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
         if (context == null) return original;
 
-        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, OBUSettingsPacket.PerBlockSetting.FORWARD_ACCEL);
+        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, PerBlockSetting.FORWARD_ACCEL);
     }
 
     @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.005f, ordinal = 0))
@@ -445,7 +447,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
         if (context == null) return original;
 
-        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, OBUSettingsPacket.PerBlockSetting.TURN_FORWARDS_ACCEL);
+        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, PerBlockSetting.TURN_FORWARDS_ACCEL);
     }
 
     @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.005f, ordinal = 1))
@@ -454,7 +456,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
         if (context == null) return original;
 
-        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, OBUSettingsPacket.PerBlockSetting.BACKWARD_ACCEL);
+        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, PerBlockSetting.BACKWARD_ACCEL);
     }
 
     //? >= 1.21.11 {
@@ -479,7 +481,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context != null) {
-            float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, instance, OBUSettingsPacket.PerBlockSetting.BRAKE_SLIPPERINESS);
+            float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, instance, PerBlockSetting.BRAKE_SLIPPERINESS);
             if (brakeSlipperiness != 1f) {
                 return false;
             }
@@ -515,16 +517,16 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         AbstractBoat boat = (AbstractBoat) (Object) this;
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
         if (context != null) {
-            float lateralSlipperiness = openboatutils$getAverageNearbySetting(context, boat, OBUSettingsPacket.PerBlockSetting.LATERAL_SLIPPERINESS);
+            float lateralSlipperiness = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.LATERAL_SLIPPERINESS);
             if (lateralSlipperiness != 1f) openboatutils$applyLateralSlipperiness(boat, lateralSlipperiness);
 
-            float maxSpeed = openboatutils$getAverageNearbySetting(context, boat, OBUSettingsPacket.PerBlockSetting.MAX_SPEED);
-            float maxSpeedResistance = openboatutils$getAverageNearbySetting(context, boat, OBUSettingsPacket.PerBlockSetting.MAX_SPEED_RESISTANCE);
+            float maxSpeed = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.MAX_SPEED);
+            float maxSpeedResistance = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.MAX_SPEED_RESISTANCE);
 
             if (maxSpeed >= 0) openboatutils$applyMaxSpeedResistance(boat, maxSpeed, maxSpeedResistance);
 
             if (inputDown) {
-                float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, boat, OBUSettingsPacket.PerBlockSetting.BRAKE_SLIPPERINESS);
+                float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.BRAKE_SLIPPERINESS);
                 if (brakeSlipperiness != 1f) openboatutils$applyBrakeSlipperiness(boat, brakeSlipperiness);
             }
         }

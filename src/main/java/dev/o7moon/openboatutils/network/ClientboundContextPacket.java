@@ -102,7 +102,7 @@ public enum ClientboundContextPacket {
                 UUID id = UUID.fromString(buf.readUtf());
                 ResourceLocation identifier = ResourceLocation.parse(buf.readUtf());
 
-                if (OpenBoatUtils.instance.hasStoredContext(identifier)) return;
+                if (!OpenBoatUtils.instance.hasStoredContext(identifier)) return;
 
                 ISettingContext stored = OpenBoatUtils.instance.getStoredContext(identifier);
 

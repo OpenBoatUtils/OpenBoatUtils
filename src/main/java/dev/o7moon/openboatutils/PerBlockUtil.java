@@ -1,9 +1,9 @@
 package dev.o7moon.openboatutils;
 
-import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
+import io.github.openboatutils.protocol.PerBlockSetting;
 
 public interface PerBlockUtil {
-    static float fromContext(OBUSettingsPacket.PerBlockSetting perBlockSetting, ISettingContext context) {
+    static float fromContext(PerBlockSetting perBlockSetting, ISettingContext context) {
         return switch (perBlockSetting) {
             case JUMP_FORCE -> context.getJumpForce();
             case FORWARD_ACCEL -> context.getForwardAccel();

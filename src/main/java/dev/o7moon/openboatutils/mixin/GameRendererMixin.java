@@ -2,6 +2,7 @@ package dev.o7moon.openboatutils.mixin;
 
 //? < 26.1 {
 import dev.o7moon.openboatutils.OpenBoatUtils;
+import io.github.openboatutils.protocol.FovMode;
 import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
@@ -14,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class GameRendererMixin {
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void openboatutils$hookFov(Camera camera, float f, boolean bl, CallbackInfoReturnable<Float> cir) {
-        OBUSettingsPacket.FovMode mode = OpenBoatUtils.instance.getFovMode();
+        FovMode mode = OpenBoatUtils.instance.getFovMode();
         float modifier = OpenBoatUtils.instance.getFovModifier();
 
-        if (mode == OBUSettingsPacket.FovMode.ADDITIVE && modifier == 0) return;
+        if (mode == FovMode.ADDITIVE && modifier == 0) return;
 
         float normalFov = cir.getReturnValue();
 

@@ -3,6 +3,7 @@ package dev.o7moon.openboatutils;
 import dev.o7moon.openboatutils.network.ConfigurationByteBufChannel;
 import dev.o7moon.openboatutils.network.PlayByteBufChannel;
 import dev.o7moon.openboatutils.network.ServerboundSettingsPacket;
+import io.github.openboatutils.protocol.FovMode;
 import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.api.ModInitializer;
@@ -47,7 +48,7 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
 
     private boolean interpolationCompatibility = false;
     private boolean resetOnWorldLoad = true;
-    private OBUSettingsPacket.FovMode fovMode = OBUSettingsPacket.FovMode.ADDITIVE;
+    private FovMode fovMode = FovMode.ADDITIVE;
     private float fovModifier = 0f;
     private boolean allowFirstPerson = true;
     private boolean allowThirdPerson = true;
@@ -87,7 +88,7 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
 
         interpolationCompatibility = false;
         resetOnWorldLoad = true;
-        fovMode = OBUSettingsPacket.FovMode.ADDITIVE;
+        fovMode = FovMode.ADDITIVE;
         fovModifier = 0f;
         allowFirstPerson = true;
         allowThirdPerson = true;
@@ -177,11 +178,11 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
         return resetOnWorldLoad;
     }
 
-    public OBUSettingsPacket.FovMode getFovMode() {
+    public FovMode getFovMode() {
         return fovMode;
     }
 
-    public void setFovMode(OBUSettingsPacket.FovMode fovMode) {
+    public void setFovMode(FovMode fovMode) {
         this.fovMode = fovMode;
     }
 
