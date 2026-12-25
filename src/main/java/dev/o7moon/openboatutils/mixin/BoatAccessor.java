@@ -1,11 +1,15 @@
 package dev.o7moon.openboatutils.mixin;
 
-import net.minecraft.entity.vehicle.BoatEntity;
+//? >= 1.21.11 {
+/*import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+*///? } else {
+import net.minecraft.world.entity.vehicle.AbstractBoat;
+//? }
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(BoatEntity.class)
+@Mixin(AbstractBoat.class)
 public interface BoatAccessor {
-    @Accessor("pressingBack")
+    @Accessor("inputDown")
     boolean getPressingBack();
 }

@@ -12,14 +12,32 @@
     "BoatAccessor",
     "ClientWorldMixin",
     "EntityMixin",
-    "BoatRendererMixin",
+    "AbstractBoatRendererMixin",
     "HoneyBlockMixin",
-    //? >=1.21.3 {
-    /*,"BoatRenderStateMixin"
+    "SlimeBlockMixin",
+    //? > 26.1 {
+    //? }
+    //? >=1.21.9 {
+    /*"SubmitNodeCollectionMixin",
     *///? }
-    //? >=1.21.5 {
+    //? >=26.1 {
+    /*"CameraMixin",
+    *///? } else {
+    "GameRendererMixin",
+    //? }
+    "MinecraftMixin",
+    "BoatRenderStateMixin",
+    "CrossedArmsItemLayerMixin",
+    "EntityRenderStateMixin",
+    "EntityRendererMixin",
+    "LivingEntityRendererMixin",
+    "RenderTypeMixin"
+    //? >=26.2 {
+    /*,"PotentSulfurBlockEntityMixin"
+    *///? }
+    //? >=1.21.5 < 26.3 {
     /*,"PositionInterpolatorAccessor"
-    *///?}
+    *///? }
   ],
   "injectors": {
     "defaultRequire": 1,

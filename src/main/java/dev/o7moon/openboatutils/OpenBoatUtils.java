@@ -3,14 +3,17 @@ package dev.o7moon.openboatutils;
 import dev.o7moon.openboatutils.network.ConfigurationByteBufChannel;
 import dev.o7moon.openboatutils.network.PlayByteBufChannel;
 import dev.o7moon.openboatutils.network.ServerboundSettingsPacket;
+import io.github.openboatutils.protocol.FovMode;
+import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.vehicle.VehicleEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -23,31 +26,39 @@ import java.util.UUID;
 public class OpenBoatUtils extends MutableContext implements ModInitializer {
 
     public static final String NAMESPACE = "openboatutils";
-    public static final int VERSION = 22;
+    public static final int VERSION = 23;
     public static final boolean UNSTABLE = false;
 
     public static final Logger LOG = LoggerFactory.getLogger("OpenBoatUtils");
 
-    public static final PlayByteBufChannel SETTING_CHANNEL = new PlayByteBufChannel(Identifier.of(NAMESPACE, "settings"));
-    public static final PlayByteBufChannel CONTEXT_CHANNEL = new PlayByteBufChannel(Identifier.of(NAMESPACE, "context"));
-    public static final ConfigurationByteBufChannel CONFIGURATION_CHANNEL = new ConfigurationByteBufChannel(Identifier.of(NAMESPACE, "configuration"));
+    public static final PlayByteBufChannel SETTING_CHANNEL = new PlayByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "settings"));
+    public static final PlayByteBufChannel CONTEXT_CHANNEL = new PlayByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "context"));
+    public static final ConfigurationByteBufChannel CONFIGURATION_CHANNEL = new ConfigurationByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "configuration"));
 
-    public static final Identifier DEFAULT_CONTEXT = Identifier.of(NAMESPACE, "default");
+    public static final PlayByteBufChannel TAMPER_CHANNEL = new PlayByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tamper"));
+    public static final ConfigurationByteBufChannel TAMPER_CONFIGURATION_CHANNEL = new ConfigurationByteBufChannel(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tamper"));
+
+    public static final ResourceLocation DEFAULT_CONTEXT = ResourceLocation.fromNamespaceAndPath(NAMESPACE, "default");
 
     public static OpenBoatUtils instance;
-    public static MinecraftClient minecraft;
+    public static Minecraft minecraft;
 
-    private final Map<Identifier, StoredContext> stored_contexts = new HashMap<>();
+    private final Map<ResourceLocation, StoredContext> stored_contexts = new HashMap<>();
     private final Map<UUID, EntityContext> entity_contexts = new HashMap<>();
 
     private boolean interpolationCompatibility = false;
     private boolean resetOnWorldLoad = true;
+    private FovMode fovMode = FovMode.ADDITIVE;
+    private float fovModifier = 0f;
+    private boolean allowFirstPerson = true;
+    private boolean allowThirdPerson = true;
+    private boolean allowThirdPersonFront = true;
 
     private @Nullable ISettingContext activeContext = null;
 
     public OpenBoatUtils() {
         instance = this;
-        minecraft = MinecraftClient.getInstance();
+        minecraft = Minecraft.getInstance();
     }
 
     @Override
@@ -55,9 +66,11 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
         SETTING_CHANNEL.registerCodec();
         CONTEXT_CHANNEL.registerCodec();
         CONFIGURATION_CHANNEL.registerCodec();
+        TAMPER_CHANNEL.registerCodec();
+        TAMPER_CONFIGURATION_CHANNEL.registerCodec();
 
         SETTING_CHANNEL.registerServerHandler((bytePayload, context) -> {
-            PacketByteBuf buf = new PacketByteBuf(Unpooled.wrappedBuffer(bytePayload.getData()));
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytePayload.getData()));
 
             context.server().execute(() -> {
                 ServerboundSettingsPacket.handlePacket(buf);
@@ -65,7 +78,9 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
             });
         });
 
-        SingleplayerCommands.registerCommands();
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
+            SingleplayerCommands.register(dispatcher);
+        });
     }
 
     public void resetAll() {
@@ -73,10 +88,15 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
 
         interpolationCompatibility = false;
         resetOnWorldLoad = true;
+        fovMode = FovMode.ADDITIVE;
+        fovModifier = 0f;
+        allowFirstPerson = true;
+        allowThirdPerson = true;
+        allowThirdPersonFront = true;
     }
 
     public static void sendVersionPacket() {
-        PacketByteBuf packet = PacketByteBufs.create();
+        FriendlyByteBuf packet = PacketByteBufs.create();
         packet.writeShort(ServerboundSettingsPacket.VERSION.ordinal());
         packet.writeInt(VERSION);
         packet.writeBoolean(UNSTABLE);
@@ -89,7 +109,11 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
         OpenBoatUtils.instance.applyFrom(ISettingContext.VANILLA);
     }
 
-    public @NotNull ISettingContext getStoredContext(Identifier identifier) {
+    public boolean hasStoredContext(ResourceLocation identifier) {
+        return stored_contexts.containsKey(identifier);
+    }
+
+    public @NotNull ISettingContext getStoredContext(ResourceLocation identifier) {
         if (identifier.equals(DEFAULT_CONTEXT)) return this;
 
         return stored_contexts.computeIfAbsent(identifier, StoredContext::new);
@@ -103,27 +127,13 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
         entity_contexts.put(uuid, context);
     }
 
-    public @Nullable StoredContext dropStoredContext(Identifier identifier) {
+    public @Nullable StoredContext dropStoredContext(ResourceLocation identifier) {
         return stored_contexts.remove(identifier);
     }
 
-    public void putStoredContext(Identifier identifier, @NotNull StoredContext context) {
+    public void putStoredContext(ResourceLocation identifier, @NotNull StoredContext context) {
         stored_contexts.put(identifier, context);
     }
-
-    public void setInterpolationCompatibility(boolean interpolationCompatibility) {
-        this.interpolationCompatibility = interpolationCompatibility;
-    }
-
-    public boolean getInterpolationCompatibility() {
-        return interpolationCompatibility;
-    }
-
-    public void setResetOnWorldLoad(boolean resetOnWorldLoad) {
-        this.resetOnWorldLoad = resetOnWorldLoad;
-    }
-
-    public boolean getResetOnWorldLoad() { return resetOnWorldLoad; }
 
     public void setActiveContext(@Nullable ISettingContext context) {
         if (context == activeContext && context != this) return;
@@ -138,10 +148,10 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
     }
 
     public @Nullable ISettingContext getActiveContext() {
-        @Nullable ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        @Nullable LocalPlayer player = Minecraft.getInstance().player;
 
         if (player != null && player.getVehicle() instanceof VehicleEntity vehicle) {
-            @Nullable ISettingContext entityContext = getEntityContext(vehicle.getUuid());
+            @Nullable ISettingContext entityContext = getEntityContext(vehicle.getUUID());
 
             if (entityContext != null) {
                 return entityContext;
@@ -149,5 +159,69 @@ public class OpenBoatUtils extends MutableContext implements ModInitializer {
         }
 
         return activeContext;
+    }
+
+    /** The context of one specific boat, no matter who rides it. */
+    public @Nullable ISettingContext getBoatContext(UUID uuid) {
+        @Nullable ISettingContext entityContext = getEntityContext(uuid);
+
+        return entityContext != null ? entityContext : activeContext;
+    }
+
+    // Non Context
+    public void setInterpolationCompatibility(boolean interpolationCompatibility) {
+        this.interpolationCompatibility = interpolationCompatibility;
+    }
+
+    public boolean getInterpolationCompatibility() {
+        return interpolationCompatibility;
+    }
+
+    public void setResetOnWorldLoad(boolean resetOnWorldLoad) {
+        this.resetOnWorldLoad = resetOnWorldLoad;
+    }
+
+    public boolean getResetOnWorldLoad() {
+        return resetOnWorldLoad;
+    }
+
+    public FovMode getFovMode() {
+        return fovMode;
+    }
+
+    public void setFovMode(FovMode fovMode) {
+        this.fovMode = fovMode;
+    }
+
+    public float getFovModifier() {
+        return fovModifier;
+    }
+
+    public void setFovModifier(float fovModifier) {
+        this.fovModifier = fovModifier;
+    }
+
+    public boolean getAllowFirstPerson() {
+        return allowFirstPerson;
+    }
+
+    public void setAllowFirstPerson(boolean allowFirstPerson) {
+        this.allowFirstPerson = allowFirstPerson;
+    }
+
+    public boolean getAllowThirdPerson() {
+        return allowThirdPerson;
+    }
+
+    public void setAllowThirdPerson(boolean allowThirdPerson) {
+        this.allowThirdPerson = allowThirdPerson;
+    }
+
+    public boolean getAllowThirdPersonFront() {
+        return allowThirdPersonFront;
+    }
+
+    public void setAllowThirdPersonFront(boolean allowThirdPersonFront) {
+        this.allowThirdPersonFront = allowThirdPersonFront;
     }
 }

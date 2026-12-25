@@ -1,0 +1,17 @@
+package io.github.openboatutils.protocol;
+
+public enum PerBlockSetting {
+    JUMP_FORCE,
+    FORWARD_ACCEL,
+    BACKWARD_ACCEL,
+    YAW_ACCEL,
+    TURN_FORWARDS_ACCEL,
+    WALLTAP_MULTIPLIER,
+    JUMPS,
+    COYOTE_TIME,
+    STEP_UP_SLIPPERINESS,
+    LATERAL_SLIPPERINESS,
+    BRAKE_SLIPPERINESS,
+    MAX_SPEED,
+    MAX_SPEED_RESISTANCE;
+}

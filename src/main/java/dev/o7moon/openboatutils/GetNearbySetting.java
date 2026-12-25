@@ -1,9 +1,14 @@
 package dev.o7moon.openboatutils;
 
-import net.minecraft.entity.vehicle.BoatEntity;
+//? >= 1.21.11 {
+/*import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+*///? } else {
+import net.minecraft.world.entity.vehicle.AbstractBoat;
+//? }
 import org.spongepowered.asm.mixin.Unique;
+import io.github.openboatutils.protocol.PerBlockSetting;
 
 public interface GetNearbySetting {
     @Unique
-    float openboatutils$getAverageNearbySetting(ISettingContext context, BoatEntity instance, PerBlockSettingType setting);
+    float openboatutils$getAverageNearbySetting(ISettingContext context, AbstractBoat instance, PerBlockSetting setting);
 }

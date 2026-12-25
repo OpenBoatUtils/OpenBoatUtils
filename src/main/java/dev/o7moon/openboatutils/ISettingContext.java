@@ -1,17 +1,20 @@
 package dev.o7moon.openboatutils;
 
-import net.minecraft.block.Block;
-import net.minecraft.entity.EntityType;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import io.github.openboatutils.protocol.CollisionMode;
+import io.github.openboatutils.protocol.PerBlockSetting;
+import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
 
 public interface ISettingContext {
 
     ISettingContext VANILLA = getVanilla();
-    Map<Identifier, Float> VANILLA_SLIPPERINESS = getVanillaSlipperinessMap();
+    Map<ResourceLocation, Float> VANILLA_SLIPPERINESS = getVanillaSlipperinessMap();
 
     void switchTo();
 
@@ -34,9 +37,9 @@ public interface ISettingContext {
     float getSwimForce();
     CollisionMode getCollisionMode();
     boolean hasStepWhileFalling();
-    @Nullable Float getBlockSlipperiness(Identifier id);
+    @Nullable Float getBlockSlipperiness(ResourceLocation id);
     boolean isEntityTypeFiltered(EntityType<?> type);
-    @Nullable Float getBlockSetting(Identifier id, PerBlockSettingType type);
+    @Nullable Float getBlockSetting(ResourceLocation id, PerBlockSetting setting);
     int getCollisionResolution();
     float getWalltapMultiplier();
     int getJumps();
@@ -49,16 +52,29 @@ public interface ISettingContext {
     float getMaxSpeed();
     float getMaxSpeedResistance();
     boolean hasHoneyCompatibility();
+    float getTransparency();
+    double getPotentSulfurBaseLaunchSpeed();
+    double getPotentSulfurLaunchForce();
+    boolean hasLegacyBubbleColumns();
+    boolean hasSlimeCompatibility();
+    boolean hasLegacySlimeBounce();
+    boolean hasLegacySteering();
+    boolean hasLegacyBedBounce();
+    boolean hasLegacyCurrents();
+    boolean hasLegacyBlockEffects();
+    boolean hasLegacyStepCollisions();
+    boolean hasLegacyFallDistance();
+    boolean hasLegacyBubbleLaunch();
 
-    Set<Identifier> getBlocksWithSettings();
-    boolean hasAnyBlocksWithSetting(PerBlockSettingType type);
+    Set<ResourceLocation> getBlocksWithSettings();
+    boolean hasAnyBlocksWithSetting(PerBlockSetting type);
 
-    static Map<Identifier, Float> getVanillaSlipperinessMap() {
-        Map<Identifier, Float> map = new HashMap<>();
+    static Map<ResourceLocation, Float> getVanillaSlipperinessMap() {
+        Map<ResourceLocation, Float> map = new HashMap<>();
 
-        for (Block b : Registries.BLOCK.stream().toList()) {
-            if (b.getSlipperiness() != 0.6f){
-                map.put(Registries.BLOCK.getId(b), b.getSlipperiness());
+        for (Block b : BuiltInRegistries.BLOCK.stream().toList()) {
+            if (b.getFriction() != 0.6f){
+                map.put(BuiltInRegistries.BLOCK.getKey(b), b.getFriction());
             }
         }
 
@@ -89,9 +105,9 @@ public interface ISettingContext {
             @Override public float getSwimForce() { return 0; }
             @Override public CollisionMode getCollisionMode() { return CollisionMode.VANILLA; }
             @Override public boolean hasStepWhileFalling() { return false; }
-            @Override public @Nullable Float getBlockSlipperiness(Identifier id) { return VANILLA_SLIPPERINESS.get(id); }
+            @Override public @Nullable Float getBlockSlipperiness(ResourceLocation id) { return VANILLA_SLIPPERINESS.get(id); }
             @Override public boolean isEntityTypeFiltered(EntityType<?> type) { return false; }
-            @Override public @Nullable Float getBlockSetting(Identifier id, PerBlockSettingType type) { return null; }
+            @Override public @Nullable Float getBlockSetting(ResourceLocation id, PerBlockSetting type) { return null; }
             @Override public int getCollisionResolution() { return 1; }
             @Override public float getWalltapMultiplier() { return 0; }
             @Override public int getJumps() { return 1; }
@@ -104,11 +120,24 @@ public interface ISettingContext {
             @Override public float getMaxSpeed() { return -1; }
             @Override public float getMaxSpeedResistance() { return 0; }
             @Override public boolean hasHoneyCompatibility() { return false; }
+            @Override public float getTransparency() { return 0; };
+            @Override public double getPotentSulfurBaseLaunchSpeed() { return 0.30000001192092896; }
+            @Override public double getPotentSulfurLaunchForce() { return 0.20000000298023224; }
+            @Override public boolean hasLegacyBubbleColumns() { return false; }
+            @Override public boolean hasSlimeCompatibility() { return false; }
+            @Override public boolean hasLegacySlimeBounce() { return false; }
+            @Override public boolean hasLegacySteering() { return false; }
+            @Override public boolean hasLegacyBedBounce() { return false; }
+            @Override public boolean hasLegacyCurrents() { return false; }
+            @Override public boolean hasLegacyBlockEffects() { return false; }
+            @Override public boolean hasLegacyStepCollisions() { return false; }
+            @Override public boolean hasLegacyFallDistance() { return false; }
+            @Override public boolean hasLegacyBubbleLaunch() { return false; }
 
-            @Override public Set<Identifier> getBlocksWithSettings() { return Set.of(); }
+            @Override public Set<ResourceLocation> getBlocksWithSettings() { return Set.of(); }
 
             @Override
-            public boolean hasAnyBlocksWithSetting(PerBlockSettingType type) { return false; }
+            public boolean hasAnyBlocksWithSetting(PerBlockSetting type) { return false; }
         };
     }
 }

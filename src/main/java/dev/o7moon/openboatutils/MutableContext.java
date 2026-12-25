@@ -1,12 +1,15 @@
 package dev.o7moon.openboatutils;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.EntityType;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import io.github.openboatutils.protocol.CollisionMode;
+import io.github.openboatutils.protocol.PerBlockSetting;
+import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Blocks;
 
 public abstract class MutableContext implements ISettingContext {
 
@@ -41,13 +44,26 @@ public abstract class MutableContext implements ISettingContext {
     private float maxSpeed;
     private float maxSpeedResistance;
     private boolean hasHoneyCompatibility;
+    private float transparency;
+    private double potentSulfurBaseLaunchSpeed;
+    private double potentSulfurLaunchForce;
+    private boolean hasLegacyBubbleColumns;
+    private boolean hasSlimeCompatibility;
+    private boolean hasLegacySlimeBounce;
+    private boolean hasLegacySteering;
+    private boolean hasLegacyBedBounce;
+    private boolean hasLegacyCurrents;
+    private boolean hasLegacyBlockEffects;
+    private boolean hasLegacyStepCollisions;
+    private boolean hasLegacyFallDistance;
+    private boolean hasLegacyBubbleLaunch;
 
-    private final Map<Identifier, Float> blockSlipperiness = new HashMap<>(ISettingContext.getVanillaSlipperinessMap());
-    private final Map<PerBlockSettingType, Map<Identifier, Float>> blockSettings = new HashMap<>();
+    private final Map<ResourceLocation, Float> blockSlipperiness = new HashMap<>(ISettingContext.getVanillaSlipperinessMap());
+    private final Map<PerBlockSetting, Map<ResourceLocation, Float>> blockSettings = new HashMap<>();
     private final Set<EntityType<?>> collisionFilteredEntities = new HashSet<>();
 
-    private Set<Identifier> blocksWithSettings = new HashSet<>();
-    private Set<PerBlockSettingType> settingsInUse = new HashSet<>();
+    private Set<ResourceLocation> blocksWithSettings = new HashSet<>();
+    private Set<PerBlockSetting> settingsInUse = new HashSet<>();
 
     @Override public boolean hasFallDamage() { return hasFallDamage; }
     @Override public boolean hasWaterElevation() { return hasWaterElevation; }
@@ -68,16 +84,16 @@ public abstract class MutableContext implements ISettingContext {
     @Override public float getSwimForce() { return swimForce; }
     @Override public CollisionMode getCollisionMode() { return collisionMode; }
     @Override public boolean hasStepWhileFalling() { return stepWhileFalling; }
-    @Override public @Nullable Float getBlockSlipperiness(Identifier id) {
+    @Override public @Nullable Float getBlockSlipperiness(ResourceLocation id) {
         return blockSlipperiness.get(id);
     }
     @Override public boolean isEntityTypeFiltered(EntityType<?> type) { return collisionFilteredEntities.contains(type); }
-    @Override public @Nullable Float getBlockSetting(Identifier id, PerBlockSettingType type) {
+    @Override public @Nullable Float getBlockSetting(ResourceLocation id, PerBlockSetting type) {
         if (!blocksWithSettings.contains(id)) return null;
 
-        return blockSettings
-                .computeIfAbsent(type, unused -> new HashMap<>())
-                .get(id);
+        // the render, client and server threads read this at the same time, so it must not create the map
+        Map<ResourceLocation, Float> values = blockSettings.get(type);
+        return values == null ? null : values.get(id);
     }
     @Override public int getCollisionResolution() { return collisionResolution; }
     @Override public float getWalltapMultiplier() { return walltapMultiplier; }
@@ -91,12 +107,25 @@ public abstract class MutableContext implements ISettingContext {
     @Override public float getMaxSpeed() { return maxSpeed; }
     @Override public float getMaxSpeedResistance() { return maxSpeedResistance; }
     @Override public boolean hasHoneyCompatibility() { return hasHoneyCompatibility; }
+    @Override public float getTransparency() { return transparency; }
+    @Override public double getPotentSulfurBaseLaunchSpeed() { return potentSulfurBaseLaunchSpeed; }
+    @Override public double getPotentSulfurLaunchForce() { return potentSulfurLaunchForce; }
+    @Override public boolean hasLegacyBubbleColumns() { return hasLegacyBubbleColumns; }
+    @Override public boolean hasSlimeCompatibility() { return hasSlimeCompatibility; }
+    @Override public boolean hasLegacySlimeBounce() { return hasLegacySlimeBounce; }
+    @Override public boolean hasLegacySteering() { return hasLegacySteering; }
+    @Override public boolean hasLegacyBedBounce() { return hasLegacyBedBounce; }
+    @Override public boolean hasLegacyCurrents() { return hasLegacyCurrents; }
+    @Override public boolean hasLegacyBlockEffects() { return hasLegacyBlockEffects; }
+    @Override public boolean hasLegacyStepCollisions() { return hasLegacyStepCollisions; }
+    @Override public boolean hasLegacyFallDistance() { return hasLegacyFallDistance; }
+    @Override public boolean hasLegacyBubbleLaunch() { return hasLegacyBubbleLaunch; }
 
     @Override
-    public Set<Identifier> getBlocksWithSettings() { return blocksWithSettings; }
+    public Set<ResourceLocation> getBlocksWithSettings() { return blocksWithSettings; }
 
     @Override
-    public boolean hasAnyBlocksWithSetting(PerBlockSettingType type) { return settingsInUse.contains(type); }
+    public boolean hasAnyBlocksWithSetting(PerBlockSetting type) { return settingsInUse.contains(type); }
 
     public MutableContext setFallDamage(boolean v) { this.hasFallDamage = v; return this; }
     public MutableContext setWaterElevation(boolean v) { this.hasWaterElevation = v; return this; }
@@ -129,6 +158,19 @@ public abstract class MutableContext implements ISettingContext {
     public MutableContext setMaxSpeed(float v) { this.maxSpeed = v; return this; }
     public MutableContext setMaxSpeedResistance(float v) { this.maxSpeedResistance = v; return this; }
     public MutableContext setHasHoneyCompatibility(boolean v) { this.hasHoneyCompatibility = v; return this; }
+    public MutableContext setTransparency(float v) { this.transparency = v; return this; }
+    public MutableContext setPotentSulfurBaseLaunchSpeed(double v) { this.potentSulfurBaseLaunchSpeed = v; return this; }
+    public MutableContext setPotentSulfurLaunchForce(double v) { this.potentSulfurLaunchForce = v; return this; }
+    public MutableContext setHasLegacyBubbleColumns(boolean v) { this.hasLegacyBubbleColumns = v; return this; }
+    public MutableContext setHasSlimeCompatibility(boolean v) { this.hasSlimeCompatibility = v; return this; }
+    public MutableContext setHasLegacySlimeBounce(boolean v) { this.hasLegacySlimeBounce = v; return this; }
+    public MutableContext setHasLegacySteering(boolean v) { this.hasLegacySteering = v; return this; }
+    public MutableContext setHasLegacyBedBounce(boolean v) { this.hasLegacyBedBounce = v; return this; }
+    public MutableContext setHasLegacyCurrents(boolean v) { this.hasLegacyCurrents = v; return this; }
+    public MutableContext setHasLegacyBlockEffects(boolean v) { this.hasLegacyBlockEffects = v; return this; }
+    public MutableContext setHasLegacyStepCollisions(boolean v) { this.hasLegacyStepCollisions = v; return this; }
+    public MutableContext setHasLegacyFallDistance(boolean v) { this.hasLegacyFallDistance = v; return this; }
+    public MutableContext setHasLegacyBubbleLaunch(boolean v) { this.hasLegacyBubbleLaunch = v; return this; }
 
     public MutableContext addToCollisionFilter(EntityType<?> type) {
         this.collisionFilteredEntities.add(type);
@@ -139,7 +181,7 @@ public abstract class MutableContext implements ISettingContext {
         return this;
     }
 
-    public MutableContext setBlockSetting(Identifier id, PerBlockSettingType type, float value) {
+    public MutableContext setBlockSetting(ResourceLocation id, PerBlockSetting type, float value) {
         blocksWithSettings.add(id);
         settingsInUse.add(type);
         blockSettings
@@ -149,14 +191,14 @@ public abstract class MutableContext implements ISettingContext {
     }
 
     public MutableContext breakSlimePlease() {
-        this.blockSlipperiness.remove(Registries.BLOCK.getId(Blocks.SLIME_BLOCK));
+        this.blockSlipperiness.remove(BuiltInRegistries.BLOCK.getKey(Blocks.SLIME_BLOCK));
         return this;
     }
-    public MutableContext unsetBlockSlipperiness(Identifier id) {
+    public MutableContext unsetBlockSlipperiness(ResourceLocation id) {
         blockSlipperiness.remove(id);
         return this;
     }
-    public MutableContext setBlockSlipperiness(Identifier id, float slipperiness) {
+    public MutableContext setBlockSlipperiness(ResourceLocation id, float slipperiness) {
         blockSlipperiness.put(id, slipperiness);
         return this;
     }
@@ -197,13 +239,26 @@ public abstract class MutableContext implements ISettingContext {
         this.maxSpeed = other.getMaxSpeed();
         this.maxSpeedResistance = other.getMaxSpeedResistance();
         this.hasHoneyCompatibility = other.hasHoneyCompatibility();
+        this.transparency = other.getTransparency();
+        this.potentSulfurBaseLaunchSpeed = other.getPotentSulfurBaseLaunchSpeed();
+        this.potentSulfurLaunchForce = other.getPotentSulfurLaunchForce();
+        this.hasLegacyBubbleColumns = other.hasLegacyBubbleColumns();
+        this.hasSlimeCompatibility = other.hasSlimeCompatibility();
+        this.hasLegacySlimeBounce = other.hasLegacySlimeBounce();
+        this.hasLegacySteering = other.hasLegacySteering();
+        this.hasLegacyBedBounce = other.hasLegacyBedBounce();
+        this.hasLegacyCurrents = other.hasLegacyCurrents();
+        this.hasLegacyBlockEffects = other.hasLegacyBlockEffects();
+        this.hasLegacyStepCollisions = other.hasLegacyStepCollisions();
+        this.hasLegacyFallDistance = other.hasLegacyFallDistance();
+        this.hasLegacyBubbleLaunch = other.hasLegacyBubbleLaunch();
 
         this.blocksWithSettings = new HashSet<>(other.getBlocksWithSettings());
-        this.settingsInUse = new HashSet<>(Arrays.stream(PerBlockSettingType.values()).filter(other::hasAnyBlocksWithSetting).toList());
+        this.settingsInUse = new HashSet<>(Arrays.stream(PerBlockSetting.values()).filter(other::hasAnyBlocksWithSetting).toList());
 
         this.blockSlipperiness.clear();
-        Registries.BLOCK.stream()
-                .map(Registries.BLOCK::getId).forEach(identifier -> {
+        BuiltInRegistries.BLOCK.stream()
+                .map(BuiltInRegistries.BLOCK::getKey).forEach(identifier -> {
             Float slipperiness = other.getBlockSlipperiness(identifier);
 
             if (slipperiness == null) return;
@@ -213,7 +268,7 @@ public abstract class MutableContext implements ISettingContext {
 
         this.blockSettings.clear();
         blocksWithSettings.forEach(identifier -> {
-            for (PerBlockSettingType type : PerBlockSettingType.values()) {
+            for (PerBlockSetting type : PerBlockSetting.values()) {
                 Float setting = other.getBlockSetting(identifier, type);
 
                 if (setting == null) continue;
@@ -225,11 +280,9 @@ public abstract class MutableContext implements ISettingContext {
         });
 
         this.collisionFilteredEntities.clear();
-        this.collisionFilteredEntities.addAll(Registries.ENTITY_TYPE.stream().filter(other::isEntityTypeFiltered).toList());
+        this.collisionFilteredEntities.addAll(BuiltInRegistries.ENTITY_TYPE.stream().filter(other::isEntityTypeFiltered).toList());
 
         return this;
     }
-
-
 }
 

@@ -1,30 +1,10 @@
 package dev.o7moon.openboatutils.mixin;
 
 import dev.o7moon.openboatutils.*;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.LilyPadBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-//? >= 1.21.5 {
-/*import net.minecraft.entity.EntityType;
-*///? }
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.vehicle.BoatEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.function.BooleanBiFunction;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.World;
-//? >= 1.21.5 {
-/*import net.minecraft.entity.PositionInterpolator;
-*///? }
+import io.github.openboatutils.protocol.CollisionMode;
+import io.github.openboatutils.protocol.PerBlockSetting;
+import io.github.openboatutils.protocol.channels.OBUSettingsPacket;
+import net.minecraft.world.entity.*;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 //? >= 1.21.5 {
@@ -37,35 +17,83 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+//? >= 1.21.11 {
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+*///? }
 //? >= 1.21.5 {
 /*import java.util.function.Supplier;
 *///? }
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
+//? >= 1.21.5 {
+//? }
+import net.minecraft.world.entity.player.Player;
+//? >= 1.21.11 {
+/*import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+*///? } else {
+import net.minecraft.world.entity.vehicle.AbstractBoat;
+//? }
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WaterlilyBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-@Mixin(BoatEntity.class)
+@Mixin(AbstractBoat.class)
 public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
-    //? < 1.21.5 {
-    @Shadow private float velocityDecay;
-    //? }
-    @Shadow private float nearbySlipperiness;
-    @Shadow private double waterLevel;
-    @Shadow private float yawVelocity;
-    @Shadow private boolean pressingForward;
-    @Shadow private boolean pressingBack;
 
-    //? >=1.21.5 {
-    /*@Shadow @Final
-    private PositionInterpolator interpolator;
+    //? >= 1.21.5 < 26.3 {
+    /*@Shadow
+    @Final
+    private InterpolationHandler interpolation;
+    *///? }
+
+    @Shadow
+    protected abstract AbstractBoat.Status getStatus();
+
+    @Shadow
+    private double waterLevel;
+
+    @Shadow
+    protected abstract boolean checkInWater();
+
+    @Shadow private float landFriction;
+    @Shadow private float deltaRotation;
+
+    @Shadow private boolean inputUp;
+    @Shadow private boolean inputDown;
+
+    //? >= 1.21.5 {
+    //? } else {
+    @Shadow private float invFriction;
+    //? }
+
+    //? < 26.3 {
     @Unique private int openboatutils$defaultInterpolation;
+    //? }
+
+    //? >= 26.3 {
+    /*@Inject(method = "tick", at = @At("HEAD"))
+    private void openboatutils$hookInterpolationLength(CallbackInfo ci) {
+        if (((AbstractBoat) (Object) this).getInterpolation() instanceof LinearInterpolationHandler linear) {
+            linear.setInterpolationLength(
+                    OpenBoatUtils.instance.getInterpolationCompatibility() ? 10 : LinearInterpolationHandler.DEFAULT_INTERPOLATION_STEPS
+            );
+        }
+    }
     *///? }
 
     @Unique private int openboatutils$coyoteTimer;
     @Unique private int openboatutils$remaining_jumps;
     @Unique private boolean openboatutils$debounce = false;
-
-    @Shadow protected abstract boolean checkBoatInWater();
-    @Shadow protected abstract BoatEntity.Location checkLocation();
-
-    @Shadow public abstract void remove(Entity.RemovalReason reason);
 
     @Unique private float openBoatUtils$lastScale;
 
@@ -77,19 +105,19 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         openboatutils$stepHeight = f;
     }
 
-    @Unique public float openboatutils$getAverageNearbySetting(ISettingContext context, BoatEntity instance, PerBlockSettingType setting) {
-        Box box = instance.getBoundingBox();
-        Box box2 = new Box(box.minX, box.minY - 0.001, box.minZ, box.maxX, box.minY, box.maxZ);
-        int i = MathHelper.floor(box2.minX) - 1;
-        int j = MathHelper.ceil(box2.maxX) + 1;
-        int k = MathHelper.floor(box2.minY) - 1;
-        int l = MathHelper.ceil(box2.maxY) + 1;
-        int m = MathHelper.floor(box2.minZ) - 1;
-        int n = MathHelper.ceil(box2.maxZ) + 1;
-        VoxelShape voxelShape = VoxelShapes.cuboid(box2);
+    @Unique public float openboatutils$getAverageNearbySetting(ISettingContext context, AbstractBoat instance, PerBlockSetting setting) {
+        AABB box = instance.getBoundingBox();
+        AABB box2 = new AABB(box.minX, box.minY - 0.001, box.minZ, box.maxX, box.minY, box.maxZ);
+        int i = Mth.floor(box2.minX) - 1;
+        int j = Mth.ceil(box2.maxX) + 1;
+        int k = Mth.floor(box2.minY) - 1;
+        int l = Mth.ceil(box2.maxY) + 1;
+        int m = Mth.floor(box2.minZ) - 1;
+        int n = Mth.ceil(box2.maxZ) + 1;
+        VoxelShape voxelShape = Shapes.create(box2);
         float f = 0.0f;
         int o = 0;
-        BlockPos.Mutable mutable = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
         for (int p = i; p < j; ++p) {
             for (int q = m; q < n; ++q) {
                 int r = (p == i || p == j - 1 ? 1 : 0) + (q == m || q == n - 1 ? 1 : 0);
@@ -98,19 +126,15 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
                     if (r > 0 && (s == k || s == l - 1)) continue;
                     mutable.set(p, s, q);
 
-                    //? if >=1.21.9 {
-                    /*World world = instance.getEntityWorld();
-                    *///?} else {
-                    World world = instance.getWorld();
-                     //?}
+                    Level world = instance.level();
 
                     BlockState blockState = world.getBlockState(mutable);
 
-                    if (blockState.getBlock() instanceof LilyPadBlock || !VoxelShapes.matchesAnywhere(blockState.getCollisionShape(world, mutable).offset(p, s, q), voxelShape, BooleanBiFunction.AND)) continue;
+                    if (blockState.getBlock() instanceof WaterlilyBlock || !Shapes.joinIsNotEmpty(blockState.getCollisionShape(world, mutable).move(p, s, q), voxelShape, BooleanOp.AND)) continue;
 
-                    Float value = context.getBlockSetting(Registries.BLOCK.getId(blockState.getBlock()), setting);
+                    Float value = context.getBlockSetting(BuiltInRegistries.BLOCK.getKey(blockState.getBlock()), setting);
 
-                    if (value == null) value = setting.fromContext(context);
+                    if (value == null) value = PerBlockUtil.fromContext(setting, context);
 
                     f += value;
                     ++o;
@@ -119,28 +143,28 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         }
 
 
-        Float air = context.getBlockSetting(Registries.BLOCK.getId(Blocks.AIR), setting);
+        Float air = context.getBlockSetting(BuiltInRegistries.BLOCK.getKey(Blocks.AIR), setting);
 
-        if (air == null) air = setting.fromContext(context);
+        if (air == null) air = PerBlockUtil.fromContext(setting, context);
 
         if (o == 0) return air;
 
         return f / (float) o;
     }
 
-    @Unique public float openboatutils$getMaxNearbySetting(ISettingContext context, BoatEntity instance, PerBlockSettingType setting) {
-        Box box = instance.getBoundingBox();
-        Box box2 = new Box(box.minX, box.minY - 0.001, box.minZ, box.maxX, box.minY, box.maxZ);
-        int i = MathHelper.floor(box2.minX) - 1;
-        int j = MathHelper.ceil(box2.maxX) + 1;
-        int k = MathHelper.floor(box2.minY) - 1;
-        int l = MathHelper.ceil(box2.maxY) + 1;
-        int m = MathHelper.floor(box2.minZ) - 1;
-        int n = MathHelper.ceil(box2.maxZ) + 1;
-        VoxelShape voxelShape = VoxelShapes.cuboid(box2);
+    @Unique public float openboatutils$getMaxNearbySetting(ISettingContext context, AbstractBoat instance, PerBlockSetting setting) {
+        AABB box = instance.getBoundingBox();
+        AABB box2 = new AABB(box.minX, box.minY - 0.001, box.minZ, box.maxX, box.minY, box.maxZ);
+        int i = Mth.floor(box2.minX) - 1;
+        int j = Mth.ceil(box2.maxX) + 1;
+        int k = Mth.floor(box2.minY) - 1;
+        int l = Mth.ceil(box2.maxY) + 1;
+        int m = Mth.floor(box2.minZ) - 1;
+        int n = Mth.ceil(box2.maxZ) + 1;
+        VoxelShape voxelShape = Shapes.create(box2);
         float f = 0.0f;
         int o = 0;
-        BlockPos.Mutable mutable = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
         for (int p = i; p < j; ++p) {
             for (int q = m; q < n; ++q) {
                 int r = (p == i || p == j - 1 ? 1 : 0) + (q == m || q == n - 1 ? 1 : 0);
@@ -149,19 +173,15 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
                     if (r > 0 && (s == k || s == l - 1)) continue;
                     mutable.set(p, s, q);
 
-                    //? if >=1.21.9 {
-                    /*World world = instance.getEntityWorld();
-                     *///?} else {
-                    World world = instance.getWorld();
-                    //?}
+                    Level world = instance.level();
 
                     BlockState blockState = world.getBlockState(mutable);
 
-                    if (blockState.getBlock() instanceof LilyPadBlock || !VoxelShapes.matchesAnywhere(blockState.getCollisionShape(world, mutable).offset(p, s, q), voxelShape, BooleanBiFunction.AND)) continue;
+                    if (blockState.getBlock() instanceof WaterlilyBlock || !Shapes.joinIsNotEmpty(blockState.getCollisionShape(world, mutable).move(p, s, q), voxelShape, BooleanOp.AND)) continue;
 
-                    Float value = context.getBlockSetting(Registries.BLOCK.getId(blockState.getBlock()), setting);
+                    Float value = context.getBlockSetting(BuiltInRegistries.BLOCK.getKey(blockState.getBlock()), setting);
 
-                    if (value == null) value = setting.fromContext(context);
+                    if (value == null) value = PerBlockUtil.fromContext(setting, context);
 
                     f = Math.max(f, value);
                     ++o;
@@ -169,9 +189,9 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
             }
         }
 
-        Float air = context.getBlockSetting(Registries.BLOCK.getId(Blocks.AIR), setting);
+        Float air = context.getBlockSetting(BuiltInRegistries.BLOCK.getKey(Blocks.AIR), setting);
 
-        if (air == null) air = setting.fromContext(context);
+        if (air == null) air = PerBlockUtil.fromContext(setting, context);
 
         if (o == 0) return air;
 
@@ -179,27 +199,27 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     }
 
     @Unique
-    void oncePerTick(BoatEntity instance, BoatEntity.Location loc, MinecraftClient minecraft) {
+    void oncePerTick(AbstractBoat instance, AbstractBoat.Status loc, Minecraft minecraft) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null) return;
 
-        if ((loc ==  BoatEntity.Location.UNDER_FLOWING_WATER || loc == BoatEntity.Location.UNDER_WATER) && minecraft.options.jumpKey.isPressed() && context.getSwimForce() != 0.0f) {
-            Vec3d velocity = instance.getVelocity();
-            instance.setVelocity(velocity.x, velocity.y + context.getSwimForce(), velocity.z);
+        if ((loc ==  AbstractBoat.Status.UNDER_FLOWING_WATER || loc == AbstractBoat.Status.UNDER_WATER) && minecraft.options.keyJump.isDown() && context.getSwimForce() != 0.0f) {
+            Vec3 velocity = instance.getDeltaMovement();
+            instance.setDeltaMovement(velocity.x, velocity.y + context.getSwimForce(), velocity.z);
         }
 
-        if (loc == BoatEntity.Location.ON_LAND || (context.hasWaterJumping() && loc == BoatEntity.Location.IN_WATER)) {
+        if (loc == AbstractBoat.Status.ON_LAND || (context.hasWaterJumping() && loc == AbstractBoat.Status.IN_WATER)) {
             openboatutils$coyoteTimer = context.getCoyoteTime();
             openboatutils$remaining_jumps = context.getJumps();
             openboatutils$debounce = false;
 
-            if (context.hasAnyBlocksWithSetting(PerBlockSettingType.COYOTE_TIME)) {
-                openboatutils$coyoteTimer = Math.round(openboatutils$getMaxNearbySetting(context, instance, PerBlockSettingType.COYOTE_TIME));
+            if (context.hasAnyBlocksWithSetting(PerBlockSetting.COYOTE_TIME)) {
+                openboatutils$coyoteTimer = Math.round(openboatutils$getMaxNearbySetting(context, instance, PerBlockSetting.COYOTE_TIME));
             }
 
-            if (context.hasAnyBlocksWithSetting(PerBlockSettingType.JUMPS)) {
-                openboatutils$remaining_jumps = Math.round(openboatutils$getMaxNearbySetting(context, instance, PerBlockSettingType.JUMPS));
+            if (context.hasAnyBlocksWithSetting(PerBlockSetting.JUMPS)) {
+                openboatutils$remaining_jumps = Math.round(openboatutils$getMaxNearbySetting(context, instance, PerBlockSetting.JUMPS));
             }
         } else {
             openboatutils$coyoteTimer--;
@@ -209,15 +229,15 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
             }
         }
 
-        float jumpForce = openboatutils$getAverageNearbySetting(context, instance, PerBlockSettingType.JUMP_FORCE);
+        float jumpForce = openboatutils$getAverageNearbySetting(context, instance, PerBlockSetting.JUMP_FORCE);
 
-        boolean jumping = minecraft.options.jumpKey.isPressed();
+        boolean jumping = minecraft.options.keyJump.isDown();
 
         if (!jumping) openboatutils$debounce = false;
 
         if (openboatutils$remaining_jumps > 0 && jumpForce != 0f && jumping && !openboatutils$debounce) {
-            Vec3d velocity = instance.getVelocity();
-            instance.setVelocity(velocity.x, jumpForce, velocity.z);
+            Vec3 velocity = instance.getDeltaMovement();
+            instance.setDeltaMovement(velocity.x, jumpForce, velocity.z);
 
             openboatutils$coyoteTimer = -1;
             openboatutils$remaining_jumps--;
@@ -225,10 +245,11 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         }
     }
 
-    //? >= 1.21.5 {
+    //? >= 26.3 {
+    //? } else if >= 1.21.5 {
     /*@Inject(method = "<init>", at = @At("RETURN"))
-    private void hookConstructor(EntityType<?> type, World world, Supplier<?> itemSupplier, CallbackInfo ci) {
-        openboatutils$defaultInterpolation = ((PositionInterpolatorAccessor) interpolator).getLerpDuration();
+    private void hookConstructor(EntityType<?> type, Level world, Supplier<?> itemSupplier, CallbackInfo ci) {
+        openboatutils$defaultInterpolation = ((PositionInterpolatorAccessor) interpolation).getLerpDuration();
     }
 
     @Inject(
@@ -237,36 +258,40 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     )
     private void hookPositionInterpolator(CallbackInfo ci) {
         if (OpenBoatUtils.instance.getInterpolationCompatibility()) {
-            interpolator.setLerpDuration(10);
+            interpolation.setInterpolationLength(10);
             return;
         }
 
-        interpolator.setLerpDuration(openboatutils$defaultInterpolation);
+        interpolation.setInterpolationLength(openboatutils$defaultInterpolation);
     }
-    *///? } else if >= 1.21.3 {
-    /*@ModifyVariable(method = "updateTrackedPositionAndAngles", at = @At("HEAD"), ordinal = 0, argsOnly = true)
+    *///? } else {
+    @ModifyVariable(method = "lerpTo", at = @At("HEAD"), ordinal = 0, argsOnly = true)
     int interpolationStepsHook(int interpolationSteps) {
         if (!OpenBoatUtils.instance.getInterpolationCompatibility()) return interpolationSteps;
         return 10;
     }
-    *///? }
+    //? }
 
-    //? if >=1.21.3 {
-    /*@Redirect(method = "getPaddleSound", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/vehicle/BoatEntity;checkLocation()Lnet/minecraft/entity/vehicle/BoatEntity$Location;"))
-    *///?} else {
-    @Redirect(method = "getPaddleSoundEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/vehicle/BoatEntity;checkLocation()Lnet/minecraft/entity/vehicle/BoatEntity$Location;"))
-    //?}
-    BoatEntity.Location paddleHook(BoatEntity instance) {
-        return hookCheckLocation(instance, false);
+    //? >= 1.21.11 {
+    /*@Redirect(method = "getPaddleSound", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;getStatus()Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat$Status;"))
+    *///? } else {
+    @Redirect(method = "getPaddleSound", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;getStatus()Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status;"))
+    //? }
+    AbstractBoat.Status paddleHook(AbstractBoat instance) {
+        return hookgetStatus(instance, false);
     }
 
-    @Redirect(method = {"tick"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/vehicle/BoatEntity;checkLocation()Lnet/minecraft/entity/vehicle/BoatEntity$Location;"))
-    BoatEntity.Location tickHook(BoatEntity instance) {
-        return hookCheckLocation(instance, true);
+    //? >= 1.21.11 {
+    /*@Redirect(method = {"tick"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;getStatus()Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat$Status;"))
+    *///? } else {
+    @Redirect(method = {"tick"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;getStatus()Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status;"))
+    //? }
+    AbstractBoat.Status tickHook(AbstractBoat instance) {
+        return hookgetStatus(instance, true);
     }
 
     @Unique
-    BoatEntity.Location hookCheckLocation(BoatEntity instance, boolean is_tick) {
+    AbstractBoat.Status hookgetStatus(AbstractBoat instance, boolean is_tick) {
         BoatMixin mixedInstance = (BoatMixin) (Object) instance;
 
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
@@ -275,69 +300,69 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
         mixedInstance.openboatutils$setStepHeight(0f);
 
-        BoatEntity.Location loc = this.checkLocation();
-        BoatEntity.Location original_loc = loc;
+        AbstractBoat.Status loc = this.getStatus();
+        AbstractBoat.Status original_loc = loc;
 
         if (context == null) return loc;
 
-        MinecraftClient minecraft = MinecraftClient.getInstance();
+        Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) return loc;
-        PlayerEntity player = minecraft.player;
+        Player player = minecraft.player;
         if (player == null) return loc;
         Entity vehicle = player.getVehicle();
-        if (!(vehicle instanceof BoatEntity boat)) return loc;
+        if (!(vehicle instanceof AbstractBoat boat)) return loc;
 
         if (!boat.equals(instance)) return loc;
         if (is_tick) oncePerTick(instance, loc, minecraft);
 
         mixedInstance.openboatutils$setStepHeight(context.getStepSize());
 
-        if (loc == BoatEntity.Location.UNDER_WATER || loc == BoatEntity.Location.UNDER_FLOWING_WATER) {
+        if (loc == AbstractBoat.Status.UNDER_WATER || loc == AbstractBoat.Status.UNDER_FLOWING_WATER) {
             if (context.hasWaterElevation() && (is_tick || !context.getFixDoubleWaterElevation())) {
-                instance.setPosition(instance.getX(), this.waterLevel += 1.0, instance.getZ());
-                Vec3d velocity = instance.getVelocity();
-                instance.setVelocity(velocity.x, 0f, velocity.z);// parity with old boatutils, but maybe in the future
+                instance.setPos(instance.getX(), this.waterLevel += 1.0, instance.getZ());
+                Vec3 velocity = instance.getDeltaMovement();
+                instance.setDeltaMovement(velocity.x, 0f, velocity.z);// parity with old boatutils, but maybe in the future
                 // there should be an implementation with different y velocities here.
-                return BoatEntity.Location.IN_WATER;
+                return AbstractBoat.Status.IN_WATER;
             }
             return loc;
         }
 
-        if (this.checkBoatInWater()) {
+        if (this.checkInWater()) {
             if (context.hasWaterElevation() && (is_tick || !context.getFixDoubleWaterElevation())) {
-                Vec3d velocity = instance.getVelocity();
-                instance.setVelocity(velocity.x, 0.0, velocity.z);
+                Vec3 velocity = instance.getDeltaMovement();
+                instance.setDeltaMovement(velocity.x, 0.0, velocity.z);
             }
-            loc = BoatEntity.Location.IN_WATER;
+            loc = AbstractBoat.Status.IN_WATER;
         }
 
-        if (original_loc == BoatEntity.Location.IN_AIR && context.hasAirControl()) {
-            Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(Blocks.AIR));
+        if (original_loc == AbstractBoat.Status.IN_AIR && context.hasAirControl()) {
+            Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(Blocks.AIR));
 
             if (slipperiness == null) slipperiness = context.getDefaultSlipperiness();
 
-            this.nearbySlipperiness = slipperiness;
-            loc = BoatEntity.Location.ON_LAND;
+            this.landFriction = slipperiness;
+            loc = AbstractBoat.Status.ON_LAND;
         }
 
         return loc;
     }
 
-    @Redirect(method = "getNearbySlipperiness", at = @At(value="INVOKE",target="Lnet/minecraft/block/Block;getSlipperiness()F"))
+    @Redirect(method = "getGroundFriction", at = @At(value="INVOKE", target="Lnet/minecraft/world/level/block/Block;getFriction()F"))
     float getFriction(Block block) {
 
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
-        if (context == null) return block.getSlipperiness();
+        if (context == null) return block.getFriction();
 
-        Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(block));
+        Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(block));
 
         if (slipperiness != null) return slipperiness;
 
         return context.getDefaultSlipperiness();
     }
 
-    @Inject(method = "collidesWith", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "canCollideWith", at = @At("HEAD"), cancellable = true)
     void canCollideHook(Entity other, CallbackInfoReturnable<Boolean> ci) {
 
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
@@ -350,8 +375,8 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
         if (mode == CollisionMode.VANILLA) return;
 
-        if ((mode == CollisionMode.NO_BOATS_OR_PLAYERS || mode == CollisionMode.NO_BOATS_OR_PLAYERS_PLUS_FILTER) &&
-                (other instanceof BoatEntity || other instanceof PlayerEntity)) {
+        if ((mode == CollisionMode.NO_BOATS_OR_PLAYERS || mode == CollisionMode.NO_BOATS_OR_PLAYERS_OR_FILTERED) &&
+                (other instanceof AbstractBoat || other instanceof Player)) {
             ci.setReturnValue(false);
             ci.cancel();
             return;
@@ -361,7 +386,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
             ci.cancel();
             return;
         }
-        if ((mode == CollisionMode.ENTITYTYPE_FILTER || mode == CollisionMode.NO_BOATS_OR_PLAYERS_PLUS_FILTER) &&
+        if ((mode == CollisionMode.FILTERED || mode == CollisionMode.NO_BOATS_OR_PLAYERS_OR_FILTERED) &&
                 (context.isEntityTypeFiltered(other.getType()))) {
             ci.setReturnValue(false);
             ci.cancel();
@@ -369,17 +394,18 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         }
     }
 
-    @Inject(method = "fall", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "checkFallDamage", at = @At("HEAD"), cancellable = true)
     void fallHook(CallbackInfo ci) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null) return;
 
         if (!context.hasFallDamage()) ci.cancel();
+        if (context.hasLegacyFallDistance() && ((AbstractBoat) (Object) this).level().isClientSide()) ci.cancel();
     }
 
 
-    @Inject(method = "getGravity", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getDefaultGravity", at = @At("HEAD"), cancellable = true)
     public void onGetGravity(CallbackInfoReturnable<Double> cir) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
@@ -389,66 +415,78 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         cir.cancel();
     }
 
-    @Redirect(method = "updatePaddles", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/vehicle/BoatEntity;yawVelocity:F", opcode = Opcodes.PUTFIELD))
-    private void redirectYawVelocityIncrement(BoatEntity instance, float yawVelocity) {
+    //? >= 1.21.11 {
+    /*@Redirect(method = "controlBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;deltaRotation:F", opcode = Opcodes.PUTFIELD))
+    *///? } else {
+    @Redirect(method = "controlBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;deltaRotation:F", opcode = Opcodes.PUTFIELD))
+     //? }
+    private void redirectDeltaRotationIncrement(AbstractBoat instance, float deltaRotation) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null) {
-            this.yawVelocity = yawVelocity;
+            this.deltaRotation = deltaRotation;
             return;
         }
-        float original_delta = yawVelocity - this.yawVelocity;
+        float original_delta = deltaRotation - this.deltaRotation;
         // sign isn't needed here because the vanilla acceleration is exactly 1,
         // but I suppose this helps if mojang ever decides to change that value for some reason
 
-        float yaw_accel = openboatutils$getAverageNearbySetting(context, instance, PerBlockSettingType.YAW_ACCEL);
+        float yaw_accel = openboatutils$getAverageNearbySetting(context, instance, PerBlockSetting.YAW_ACCEL);
 
-        this.yawVelocity += MathHelper.sign(original_delta) * yaw_accel;
+        this.deltaRotation += Mth.sign(original_delta) * yaw_accel;
     }
 
     // a whole lotta modifyconstants because mojang put the acceleration values in literals
-    @ModifyConstant(method = "updatePaddles", constant = @Constant(floatValue = 0.04f, ordinal = 0))
+    @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.04f, ordinal = 0))
     private float forwardsAccel(float original) {
         ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null) return original;
 
-        return openboatutils$getAverageNearbySetting(context, (BoatEntity) (Object) this, PerBlockSettingType.FORWARDS_ACCEL);
+        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, PerBlockSetting.FORWARD_ACCEL);
     }
 
-    @ModifyConstant(method = "updatePaddles", constant = @Constant(floatValue = 0.005f, ordinal = 0))
+    @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.005f, ordinal = 0))
     private float turnAccel(float original) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null) return original;
 
-        return openboatutils$getAverageNearbySetting(context, (BoatEntity) (Object) this, PerBlockSettingType.TURN_FORWARDS_ACCEL);
+        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, PerBlockSetting.TURN_FORWARDS_ACCEL);
     }
 
-    @ModifyConstant(method = "updatePaddles", constant = @Constant(floatValue = 0.005f, ordinal = 1))
+    @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.005f, ordinal = 1))
     private float backwardsAccel(float original) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null) return original;
 
-        return openboatutils$getAverageNearbySetting(context, (BoatEntity) (Object) this, PerBlockSettingType.BACKWARDS_ACCEL);
+        return openboatutils$getAverageNearbySetting(context, (AbstractBoat) (Object) this, PerBlockSetting.BACKWARD_ACCEL);
     }
 
-    @Redirect(method = "updatePaddles", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/vehicle/BoatEntity;pressingForward:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
-    private boolean pressingForwardHook(BoatEntity instance) {
+    //? >= 1.21.11 {
+    /*@Redirect(method = "controlBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;inputUp:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
+    *///? } else {
+    @Redirect(method = "controlBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;inputUp:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
+     //? }
+    private boolean pressingForwardHook(AbstractBoat instance) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
-        if (context == null || !context.hasAllowAccelStacking()) return this.pressingForward;
+        if (context == null || !context.hasAllowAccelStacking()) return this.inputUp;
 
         return false;
     }
 
-    @Redirect(method = "updatePaddles", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/vehicle/BoatEntity;pressingBack:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
-    private boolean pressingBackHook(BoatEntity instance) {
+    //? >= 1.21.11 {
+    /*@Redirect(method = "controlBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;inputDown:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
+    *///? } else {
+    @Redirect(method = "controlBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;inputDown:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
+     //? }
+    private boolean pressingBackHook(AbstractBoat instance) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context != null) {
-            float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, instance, PerBlockSettingType.BRAKE_SLIPPERINESS);
+            float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, instance, PerBlockSetting.BRAKE_SLIPPERINESS);
             if (brakeSlipperiness != 1f) {
                 return false;
             }
@@ -459,49 +497,61 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         return false;
     }
 
-    @Inject(
-            method = "updateVelocity",
+    //? >= 1.21.11 {
+    /*@Inject(
+            method = "floatBoat",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/entity/vehicle/BoatEntity;setVelocity(DDD)V",
+                    target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;setDeltaMovement(DDD)V",
                     ordinal = 0,
                     shift = At.Shift.AFTER
             )
     )
+    *///? } else {
+    @Inject(
+            method = "floatBoat",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;setDeltaMovement(DDD)V",
+                    ordinal = 0,
+                    shift = At.Shift.AFTER
+            )
+    )
+    //? }
     private void hookSlipperiness(CallbackInfo ci) {
-        BoatEntity boat = (BoatEntity) (Object) this;
+        AbstractBoat boat = (AbstractBoat) (Object) this;
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
         if (context != null) {
-            float lateralSlipperiness = openboatutils$getAverageNearbySetting(context, boat, PerBlockSettingType.LATERAL_SLIPPERINESS);
+            float lateralSlipperiness = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.LATERAL_SLIPPERINESS);
             if (lateralSlipperiness != 1f) openboatutils$applyLateralSlipperiness(boat, lateralSlipperiness);
 
-            float maxSpeed = openboatutils$getAverageNearbySetting(context, boat, PerBlockSettingType.MAX_SPEED);
-            float maxSpeedResistance = openboatutils$getAverageNearbySetting(context, boat, PerBlockSettingType.MAX_SPEED_RESISTANCE);
+            float maxSpeed = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.MAX_SPEED);
+            float maxSpeedResistance = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.MAX_SPEED_RESISTANCE);
 
             if (maxSpeed >= 0) openboatutils$applyMaxSpeedResistance(boat, maxSpeed, maxSpeedResistance);
 
-            if (pressingBack) {
-                float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, boat, PerBlockSettingType.BRAKE_SLIPPERINESS);
+            if (inputDown) {
+                float brakeSlipperiness = openboatutils$getAverageNearbySetting(context, boat, PerBlockSetting.BRAKE_SLIPPERINESS);
                 if (brakeSlipperiness != 1f) openboatutils$applyBrakeSlipperiness(boat, brakeSlipperiness);
             }
         }
     }
 
     @Unique
-    private void openboatutils$applyLateralSlipperiness(BoatEntity boat, float slipperiness) {
-        Vec3d velocity = boat.getVelocity();
+    private void openboatutils$applyLateralSlipperiness(AbstractBoat boat, float slipperiness) {
+        Vec3 velocity = boat.getDeltaMovement();
 
         float grip = 1 - slipperiness;
-        double yaw = Math.toRadians(boat.getYaw());
+        double yaw = Math.toRadians(boat.getYRot());
 
-        Vec3d forward = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw));
-        Vec3d velocityXZ = new Vec3d(velocity.x, 0, velocity.z);
-        Vec3d alongForward = forward.multiply(velocityXZ.dotProduct(forward));
-        Vec3d lateralSlip = velocityXZ.subtract(alongForward);
+        Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3 velocityXZ = new Vec3(velocity.x, 0, velocity.z);
+        Vec3 alongForward = forward.scale(velocityXZ.dot(forward));
+        Vec3 lateralSlip = velocityXZ.subtract(alongForward);
 
-        Vec3d gripForce = lateralSlip.multiply(grip);
+        Vec3 gripForce = lateralSlip.scale(grip);
 
-        boat.setVelocity(
+        boat.setDeltaMovement(
                 velocity.x - gripForce.x,
                 velocity.y,
                 velocity.z - gripForce.z
@@ -509,10 +559,10 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     }
 
     @Unique
-    private void openboatutils$applyBrakeSlipperiness(BoatEntity boat, float slipperiness) {
-        Vec3d velocity = boat.getVelocity();
+    private void openboatutils$applyBrakeSlipperiness(AbstractBoat boat, float slipperiness) {
+        Vec3 velocity = boat.getDeltaMovement();
 
-        boat.setVelocity(
+        boat.setDeltaMovement(
                 velocity.x * slipperiness,
                 velocity.y,
                 velocity.z * slipperiness
@@ -520,8 +570,8 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     }
 
     @Unique
-    private void openboatutils$applyMaxSpeedResistance(BoatEntity boat, float maxSpeed, float maxSpeedResistance) {
-        Vec3d velocity = boat.getVelocity();
+    private void openboatutils$applyMaxSpeedResistance(AbstractBoat boat, float maxSpeed, float maxSpeedResistance) {
+        Vec3 velocity = boat.getDeltaMovement();
 
         double horizonalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
 
@@ -531,7 +581,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
         if (extraSpeed > 0) {
             float multiplier = 1f - (extraSpeed * maxSpeedResistance);
 
-            boat.setVelocity(
+            boat.setDeltaMovement(
                     velocity.x * multiplier,
                     velocity.y,
                     velocity.z * multiplier
@@ -541,12 +591,12 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
     //? >= 1.21.5 {
     /*// UNDER_FLOWING_WATER
-    @ModifyConstant(method="updateVelocity", constant = @Constant(floatValue = 0.9F, ordinal = 1))
+    @ModifyConstant(method="floatBoat", constant = @Constant(floatValue = 0.9F, ordinal = 1))
     private float velocityDecayHook1(float constant) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context != null && context.hasUnderwaterControl()) {
-            Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(Blocks.WATER));;
+            Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(Blocks.WATER));;
 
             if (slipperiness != null) return slipperiness;
 
@@ -557,12 +607,12 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     }
 
     // UNDER_WATER
-    @ModifyConstant(method="updateVelocity", constant = @Constant(floatValue = 0.45F))
+    @ModifyConstant(method="floatBoat", constant = @Constant(floatValue = 0.45F))
     private float velocityDecayHook2(float constant) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context != null && context.hasUnderwaterControl()) {
-            Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(Blocks.WATER));;
+            Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(Blocks.WATER));;
 
             if (slipperiness != null) return slipperiness;
 
@@ -573,12 +623,12 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     }
 
     // IN_WATER
-    @ModifyConstant(method="updateVelocity", constant = @Constant(floatValue = 0.9F, ordinal = 0))
+    @ModifyConstant(method="floatBoat", constant = @Constant(floatValue = 0.9F, ordinal = 0))
     private float velocityDecayHook3(float constant) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context != null && context.hasSurfaceWaterControl()) {
-            Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(Blocks.WATER));;
+            Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(Blocks.WATER));;
 
             if (slipperiness != null) return slipperiness;
 
@@ -589,54 +639,54 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
     }
     *///? } else {
     // UNDER_FLOWING_WATER velocity decay
-    @Redirect(method="updateVelocity", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/vehicle/BoatEntity;velocityDecay:F", opcode = Opcodes.PUTFIELD, ordinal = 2))
-    private void velocityDecayHook1(BoatEntity boat, float orig) {
+    @Redirect(method="floatBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;invFriction:F", opcode = Opcodes.PUTFIELD, ordinal = 2))
+    private void velocityDecayHook1(AbstractBoat boat, float orig) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null || !context.hasUnderwaterControl()) {
-            velocityDecay = orig;
+            invFriction = orig;
             return;
         }
 
-        Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(Blocks.WATER));
+        Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(Blocks.WATER));
 
-        velocityDecay = slipperiness != null
+        invFriction = slipperiness != null
                 ? slipperiness
                 : context.getDefaultSlipperiness();
     }
 
 
     // UNDER_WATER velocity decay
-    @Redirect(method="updateVelocity", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/vehicle/BoatEntity;velocityDecay:F", opcode = Opcodes.PUTFIELD, ordinal = 3))
-    private void velocityDecayHook2(BoatEntity boat, float orig) {
+    @Redirect(method="floatBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;invFriction:F", opcode = Opcodes.PUTFIELD, ordinal = 3))
+    private void velocityDecayHook2(AbstractBoat boat, float orig) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null || !context.hasUnderwaterControl()) {
-            velocityDecay = orig;
+            invFriction = orig;
             return;
         }
 
-        Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(Blocks.WATER));
+        Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(Blocks.WATER));
 
-        velocityDecay = slipperiness != null
+        invFriction = slipperiness != null
                 ? slipperiness
                 : context.getDefaultSlipperiness();
     }
 
 
     // IN_WATER velocity decay
-    @Redirect(method="updateVelocity", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/vehicle/BoatEntity;velocityDecay:F", opcode = Opcodes.PUTFIELD, ordinal = 1))
-    private void velocityDecayHook3(BoatEntity boat, float orig) {
+    @Redirect(method="floatBoat", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;invFriction:F", opcode = Opcodes.PUTFIELD, ordinal = 1))
+    private void velocityDecayHook3(AbstractBoat boat, float orig) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null || !context.hasSurfaceWaterControl()) {
-            velocityDecay = orig;
+            invFriction = orig;
             return;
         }
 
-        Float slipperiness = context.getBlockSlipperiness(Registries.BLOCK.getId(Blocks.WATER));
+        Float slipperiness = context.getBlockSlipperiness(BuiltInRegistries.BLOCK.getKey(Blocks.WATER));
 
-        velocityDecay = slipperiness != null
+        invFriction = slipperiness != null
                 ? slipperiness
                 : context.getDefaultSlipperiness();
     }
@@ -644,8 +694,12 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
 
     // Increase resolution for wall priority by running move() multiple times in smaller increments
-    @Redirect(method = "tick()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/vehicle/BoatEntity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"))
-    private void moveHook(BoatEntity instance, MovementType movementType, Vec3d vec3d) {
+    //? >= 1.21.11 {
+    /*@Redirect(method = "tick()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"))
+    *///? } else {
+    @Redirect(method = "tick()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"))
+    //? }
+    private void moveHook(AbstractBoat instance, MoverType movementType, Vec3 vec3d) {
         @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
 
         if (context == null) {
@@ -660,7 +714,7 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
             return;
         }
 
-        Vec3d subMoveVel = instance.getVelocity().multiply(1d / resolution);
+        Vec3 subMoveVel = instance.getDeltaMovement().scale(1d / resolution);
         for(int i = 0; i < resolution; i++) {
             instance.move(movementType, subMoveVel);
         }
@@ -678,7 +732,80 @@ public abstract class BoatMixin implements GetStepHeight, GetNearbySetting {
 
         if (currentScale != openBoatUtils$lastScale) {
             openBoatUtils$lastScale = currentScale;
-            ((BoatEntity) (Object) this).calculateDimensions();
+            ((AbstractBoat) (Object) this).refreshDimensions();
         }
     }
+
+    @Inject(method = "setBubbleTime", at = @At("HEAD"), cancellable = true)
+    private void hookBubbleTime(int wobbleTicks, CallbackInfo ci) {
+        ci.cancel();
+    }
+
+    @Shadow private double lastYd;
+
+    // LegacyFallDistance: fallHook (from 26.4 on, EntityMixin) stops them from growing
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void legacyFallDistance(CallbackInfo ci) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyFallDistance()) return;
+
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (!boat.level().isClientSide()) return;
+
+        this.lastYd = 0.0;
+        boat.resetFallDistance();
+    }
+
+    //? >= 1.21.11 {
+    /*// LegacySteering
+    @WrapOperation(method = "controlBoat", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"))
+    private float legacySin(double angle, Operation<Float> original) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacySteering()) return original.call(angle);
+
+        return LegacyPhysics.sin((float) angle);
+    }
+
+    @WrapOperation(method = "controlBoat", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;cos(D)F"))
+    private float legacyCos(double angle, Operation<Float> original) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacySteering()) return original.call(angle);
+
+        return LegacyPhysics.cos((float) angle);
+    }
+    *///? }
+
+    //? >= 26.3 {
+    /*// LegacyBubbleLaunch: ticks until the launch is over, 2.7 blocks up in the second one, then no speed
+    @Unique private int openboatutils$launchTicks;
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void legacyLaunchTick(CallbackInfo ci) {
+        if (openboatutils$launchTicks == 0) return;
+
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyBubbleLaunch() || !boat.canSimulateMovement()) {
+            openboatutils$launchTicks = 0;
+            return;
+        }
+
+        openboatutils$launchTicks--;
+        if (openboatutils$launchTicks == 1) boat.setDeltaMovement(0.0, 2.7, 0.0);
+        if (openboatutils$launchTicks == 0) boat.setDeltaMovement(Vec3.ZERO);
+    }
+
+    // After 60 ticks on a column 1.21.4's server launched the boat with two velocity packets, 26.3 has the client set y to 0.6
+    @Inject(method = "handleBubbleColumnEffect", at = @At("HEAD"), cancellable = true)
+    private void legacyBubbleLaunch(boolean drag, CallbackInfo ci) {
+        @Nullable ISettingContext context = OpenBoatUtils.instance.getActiveContext();
+        if (context == null || !context.hasLegacyBubbleLaunch()) return;
+
+        AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (drag || !boat.level().isClientSide() || !boat.canSimulateMovement()) return;
+
+        if (!LegacyBubbleColumns.isUnderCap(boat)) openboatutils$launchTicks = 3;
+        ci.cancel();
+    }
+    *///? }
 }
