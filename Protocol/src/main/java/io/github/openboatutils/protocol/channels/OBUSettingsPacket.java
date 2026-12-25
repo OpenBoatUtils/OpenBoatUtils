@@ -143,11 +143,11 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public short mode_id;
 
         public Mode() {}
-        public Mode(short mode_id) {
-            this.mode_id = mode_id;
-        }
         public Mode(io.github.openboatutils.protocol.Mode mode) {
             this((short) mode.ordinal());
+        }
+        public Mode(short mode_id) {
+            this.mode_id = mode_id;
         }
 
         public short getVersion() { return 16; }
@@ -295,11 +295,11 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public short mode_id;
 
         public ExclusiveMode() {}
-        public ExclusiveMode(short mode_id) {
-            this.mode_id = mode_id;
-        }
         public ExclusiveMode(io.github.openboatutils.protocol.Mode mode) {
             this((short) mode.ordinal());
+        }
+        public ExclusiveMode(short mode_id) {
+            this.mode_id = mode_id;
         }
 
         public short getVersion() { return 16; }
@@ -383,11 +383,11 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public List<Short> mode_ids;
 
         public ModeSeries() {}
-        public ModeSeries(List<Short> mode_ids) {
-            this.mode_ids = mode_ids;
-        }
         public ModeSeries(EnumSet<io.github.openboatutils.protocol.Mode> modes) {
             this(modes.stream().map(mode -> (short) mode.ordinal()).toList());
+        }
+        public ModeSeries(List<Short> mode_ids) {
+            this.mode_ids = mode_ids;
         }
 
         public short getVersion() { return 16; }
@@ -403,11 +403,11 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         public List<Short> mode_ids;
 
         public ExclusiveModeSeries() {}
-        public ExclusiveModeSeries(List<Short> mode_ids) {
-            this.mode_ids = mode_ids;
-        }
         public ExclusiveModeSeries(EnumSet<io.github.openboatutils.protocol.Mode> modes) {
             this(modes.stream().map(mode -> (short) mode.ordinal()).toList());
+        }
+        public ExclusiveModeSeries(List<Short> mode_ids) {
+            this.mode_ids = mode_ids;
         }
 
         public short getVersion() { return 16; }
