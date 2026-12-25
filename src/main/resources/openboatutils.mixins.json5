@@ -17,8 +17,8 @@
     "SlimeBlockMixin",
     //? > 26.1 {
     //? }
-    //? >=1.21.9 <1.21.11 {
-    /*"BoatRendererTextureAccessor",
+    //? >=1.21.9 {
+    /*"SubmitNodeCollectionMixin",
     *///? }
     //? >=26.1 {
     /*"CameraMixin",
@@ -26,7 +26,12 @@
     "GameRendererMixin",
     //? }
     "MinecraftMixin",
-    "BoatRenderStateMixin"
+    "BoatRenderStateMixin",
+    "CrossedArmsItemLayerMixin",
+    "EntityRenderStateMixin",
+    "EntityRendererMixin",
+    "LivingEntityRendererMixin",
+    "RenderTypeMixin"
     //? >=26.2 {
     /*,"PotentSulfurBlockEntityMixin"
     *///? }
