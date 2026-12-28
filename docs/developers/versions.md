@@ -8,6 +8,7 @@ Make sure to reject builds marked as such, bugged builds may have limited functi
 
 | ID  | Version | State  | Notes                                                                                                    |
 |-----|:-------:|--------|----------------------------------------------------------------------------------------------------------|
+| 24  | 5.3.0  |        | Minor release to fix singleplayer commands|
 | 23  | 5.2.0  |        | Ported up to 26.4 |
 | 22  | 5.1.0c  |        | fixed [Bugged scale with entity contexts](https://github.com/OpenBoatUtils/OpenBoatUtils/pull/23).       |
 | 21  | 5.1.0b  | Bugged | includes a critical bug fix                                                                              |
