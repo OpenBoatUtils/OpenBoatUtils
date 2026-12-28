@@ -21,7 +21,7 @@ public final class TamperVerifier {
     public enum Status {
         /** Known official build, proof is valid */
         VERIFIED,
-        /** Known official key, but the proof doesn't verify (modified key) */
+        /** Known official key, but the proof doesn't verify (modified build with official keys) */
         BAD_PROOF,
         /** Key is certified by the master key, but we don't have its jar, so the proof can't be checked */
         UNKNOWN_BUILD,
