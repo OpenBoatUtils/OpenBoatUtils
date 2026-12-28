@@ -907,11 +907,11 @@ public sealed interface OBUSettingsPacket extends OBUPacket
     }
 
     final class PotentSulfurLaunchForce implements OBUSettingsPacket {
-        public double transparency;
+        public double launchForce;
 
         public PotentSulfurLaunchForce() {}
         public PotentSulfurLaunchForce(float launchForce) {
-            this.transparency = launchForce;
+            this.launchForce = launchForce;
         }
 
         public short getVersion() { return 23; }
@@ -920,7 +920,7 @@ public sealed interface OBUSettingsPacket extends OBUPacket
         @Override
         public void write(PacketWriter writer) throws IOException {
             OBUSettingsPacket.super.write(writer);
-            writer.writeDouble(transparency);
+            writer.writeDouble(launchForce);
         }
     }
 

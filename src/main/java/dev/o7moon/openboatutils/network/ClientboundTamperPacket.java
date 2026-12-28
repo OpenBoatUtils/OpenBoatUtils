@@ -25,8 +25,8 @@ public enum ClientboundTamperPacket {
     CHALLENGE;
 
     private static final int NONCE_BYTES = 32;
-    private static final int MAX_RANGES = 16;
-    private static final int MAX_TOTAL_BYTES = 256;
+    private static final int MAX_RANGES = 32;
+    private static final int MAX_TOTAL_BYTES = 4096;
 
     private static boolean answered; // one challenge per connection
 

@@ -21,6 +21,24 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(21)
 }
 
+val cleanCentralBundle by tasks.registering(Delete::class) {
+    delete(layout.buildDirectory.dir("central-bundle"))
+}
+
+tasks.withType<PublishToMavenRepository>().configureEach {
+    if (name.endsWith("ToCentralBundleRepository")) {
+        dependsOn(cleanCentralBundle)
+    }
+}
+
+val centralBundleZip by tasks.registering(Zip::class) {
+    dependsOn("publishMavenPublicationToCentralBundleRepository")
+    from(layout.buildDirectory.dir("central-bundle"))
+    exclude("**/maven-metadata.xml*")
+    archiveFileName.set("central-bundle.zip")
+    destinationDirectory.set(layout.buildDirectory)
+}
+
 publishing {
     publications {
         create<MavenPublication>("maven") {
@@ -28,7 +46,7 @@ publishing {
 
             groupId = "io.github.openboatutils"
             artifactId = "protocol"
-            version = "0.5.2"
+            version = "0.5.3"
 
             pom {
                 name.set("OpenBoatUtils Protocol")

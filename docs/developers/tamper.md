@@ -3,6 +3,7 @@ outline: deep
 ---
 
 # Tamper Verification Packets
+### Version <Badge type="tip" text="^0.5.3" />
 Plugin Channel Identifier: `openboatutils:tamper` (configuration & play)
 
 ::: warning
@@ -12,7 +13,7 @@ If you're seeing this then you're hopefully the target audience, the tamper feat
 If you're looking for more details contact @microwavedram on discord
 :::
 
-Tamper verification is a hurdle to make it more challenging to create hacked / modified versions of openboatutils.
+Introduced in `0.5.2`, with first builds signed in `0.5.3` tamper verification is a hurdle to make it more challenging to create hacked / modified versions of openboatutils.
 
 ## Implementation
 - It's highly recommended to use the `TamperVerifier` in the OpenBoatUtils Protocol module `io.github.openboatutils:protocol:X.X.X` or at least reference it in your own implementation. [(see this)](https://github.com/OpenBoatUtils/OpenBoatUtils/blob/main/Protocol/src/main/java/io/github/openboatutils/protocol/TamperVerifier.java)

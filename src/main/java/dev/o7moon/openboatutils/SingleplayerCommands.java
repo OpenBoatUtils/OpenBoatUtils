@@ -104,6 +104,12 @@ public interface SingleplayerCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> getBoatUtilsNode(LiteralArgumentBuilder<CommandSourceStack> root, PacketConsumer consumer, Class<? extends OBUPacket> packetClass) {
         for (Class<?> subclass : packetClass.getPermittedSubclasses()) {
+            boolean unsupported = java.util.Arrays.stream(subclass.getDeclaredFields())
+                    .anyMatch(f -> !Modifier.isStatic(f.getModifiers())
+                            && !f.getType().isEnum()
+                            && resolveArgumentType(f.getType()) == null);
+            if (unsupported) continue;
+
             LiteralArgumentBuilder<CommandSourceStack> top = literal(subclass.getSimpleName().toLowerCase(Locale.ROOT));
 
             List<Field> fields = new ArrayList<>();
