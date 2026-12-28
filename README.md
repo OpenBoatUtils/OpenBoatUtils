@@ -10,9 +10,9 @@ OpenBoatUtils is a client mod that gives server plugins an interface to modify b
 
 [![youtube video embed](https://img.youtube.com/vi/w-TCB9UFH4s/0.jpg)](https://www.youtube.com/watch?v=w-TCB9UFH4s)
 
-There is more information about the features and how they work on the [wiki](https://github.com/o7Moon/OpenBoatUtils/wiki).
+There is more information about the features and how they work on the [wiki](https://openboatutils.github.io/).
 
-For plugin developers, the wiki also includes [documentation for the packet api](https://github.com/o7Moon/OpenBoatUtils/wiki/Packets).
+For plugin developers, the wiki also includes [documentation for the packet api](https://openboatutils.github.io/developers/protocol).
 
 ---
 # Credits:
